@@ -51,6 +51,7 @@ def main():
                     archive.write(path, path.relative_to(ROOT / 'dist').as_posix())
         archive.write(extension, extension.name)
         archive.write(ROOT / 'README.md', 'README.md')
+        archive.write(ROOT / 'README.zh-CN.md', 'README.zh-CN.md')
         archive.write(ROOT / 'LICENSE', 'LICENSE')
         archive.write(ROOT / 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md')
         for path in sorted((ROOT / 'third_party').glob('*.txt')):
@@ -62,7 +63,7 @@ def main():
                 archive.write(path, path.relative_to(ROOT).as_posix())
         # Keep a complete, rebuildable source tree alongside the ready-to-run files.
         sources = [ROOT / name for name in
-                   ('frog.py', 'frog_stdlib.py', 'frog.png', 'README.md',
+                   ('frog.py', 'frog_stdlib.py', 'frog.png', 'README.md', 'README.zh-CN.md',
                     '.gitignore', 'requirements-build.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md')]
         for name in ('scripts', 'tests', 'editor', 'assets', 'examples', '.vscode', 'third_party'):
             sources.extend(path for path in (ROOT / name).rglob('*')

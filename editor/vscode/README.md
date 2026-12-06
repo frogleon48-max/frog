@@ -1,13 +1,14 @@
 # Frog Language for VS Code
 
-为 `.frog` 文件提供语法高亮、括号补全、注释快捷键和缩进支持。
+English | [简体中文](README.zh-CN.md)
 
-安装 `frog-language-0.1.9.vsix`：在 VS Code 扩展面板右上角 `…` 选择
-**Install from VSIX... / 从 VSIX 安装...**，然后选择安装包。
-重新打开 `.frog` 文件，右下角的语言模式应为 **Frog**。
+Syntax highlighting, bracket completion, comment shortcuts, and indentation support for `.frog` files.
 
-`if`、`while`、`import`、`from`、`as` 使用 `#C586C0`；`classobj`、`deffunc` 等其他关键字使用 `#FF7C72`。
-其他项目可选择扩展附带的 **Frog Dark** 主题，或添加 VS Code 设置：
+Install `frog-language-0.1.9.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
+
+`if`, `while`, `import`, `from`, and `as` use `#C586C0`. Other keywords, including `classobj` and `deffunc`, use `#FF7C72`.
+
+In other projects, select the included **Frog Dark** theme or add these VS Code settings:
 
 ```json
 "editor.tokenColorCustomizations": {
@@ -18,7 +19,6 @@
 }
 ```
 
-Frog 定义函数的关键字是 `deffunc`，对应 Python 的 `def`。
-颜色属于编辑器功能，运行 `.frog` 程序无需安装此扩展。
+Frog uses `deffunc` to define a function, corresponding to Python's `def`. The extension provides editor features; it is not required to run Frog programs.
 
-扩展图标和 Frog 语言文件图标均使用项目的 `frog.png`。文件图标主题如果覆盖语言图标，需在该主题中为 `.frog` 配置图标。
+The extension and language file icons use the project's `frog.png` artwork. If your file icon theme overrides language-provided icons, configure that theme to use the Frog icon for `.frog` files.
