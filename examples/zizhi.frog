@@ -1,0 +1,5 @@
+classobj Main{
+    deffunc main(){
+        main()
+    }
+}

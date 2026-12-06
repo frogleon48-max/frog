@@ -1,0 +1,63 @@
+import gui
+
+// 每个按钮保存自己的加减数值，点击时调用所属计数器。
+classobj StepButton {
+    deffunc init(self, counter, row, column, amount) {
+        self.counter = counter
+        self.amount = amount
+        text = str(amount)
+        if(amount > 0) {
+            text = "+" + text
+        }
+        self.button = gui.Button(counter.panel, text=text,
+                                font="Helvetica 14", command=self.clicked)
+        self.button.grid(row=row, column=column, sticky="nsew", padx=2, pady=2)
+    }
+
+    deffunc clicked(self) {
+        self.counter.change(self.amount)
+    }
+}
+
+classobj Counter {
+    deffunc init(self) {
+        self.count = 0
+        self.window = gui.Window("counter", 300, 380)
+        self.label = gui.Label(self.window, text=str(self.count), font="Helvetica 30")
+        self.label.pack(pady=10)
+
+        self.panel = gui.Frame(self.window)
+        self.panel.pack(fill="both", expand=true, padx=10, pady=5)
+        for(col=0; col<2; col++) {
+            self.panel.columnconfigure(col, weight=1)
+        }
+
+        self.add_row(0, 1)
+        self.add_row(1, 5)
+        self.add_row(2, 10)
+        self.add_row(3, 50)
+        self.add_row(4, 100)
+    }
+
+    deffunc add_row(self, row, step) {
+        self.panel.rowconfigure(row, weight=1)
+        StepButton(self, row, 0, step)
+        StepButton(self, row, 1, -step)
+    }
+
+    deffunc change(self, amount) {
+        self.count += amount
+        self.label.config(text=str(self.count))
+    }
+
+    deffunc run(self) {
+        self.window.mainloop()
+    }
+}
+
+classobj Main {
+    deffunc main() {
+        counter = Counter()
+        counter.run()
+    }
+}

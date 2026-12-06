@@ -1,0 +1,6 @@
+classobj Main{
+    deffunc main(){
+        a=1
+        output.print(type(a))
+    }
+}

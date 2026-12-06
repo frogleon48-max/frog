@@ -1,0 +1,15 @@
+import gui
+
+classobj Main {
+    deffunc clicked() {
+        gui.showinfo("提示", "你好！")
+    }
+    deffunc main() {
+        window = gui.Window("Frog", 480, 320)
+        label = gui.Label(window, "欢迎使用 Frog")
+        label.pack(pady=20)
+        button = gui.Button(window, "点我", command=clicked)
+        button.pack()
+        window.mainloop()
+    }
+}

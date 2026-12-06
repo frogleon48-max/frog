@@ -1,0 +1,104 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Frog",
+  "scopeName": "source.frog",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.frog",
+      "match": "//.*$|#.*$"
+    },
+    {
+      "name": "comment.block.frog",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "string.quoted.double.frog",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.frog",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.frog",
+      "begin": "'",
+      "end": "'|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.frog",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "match": "\\b(classobj)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.frog"
+        },
+        "2": {
+          "name": "entity.name.type.class.frog"
+        }
+      }
+    },
+    {
+      "match": "\\b(deffunc)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.frog"
+        },
+        "2": {
+          "name": "entity.name.function.frog"
+        }
+      }
+    },
+    {
+      "name": "keyword.control.if.frog",
+      "match": "\\bif\\b"
+    },
+    {
+      "name": "keyword.control.while.frog",
+      "match": "\\bwhile\\b"
+    },
+    {
+      "name": "keyword.control.import.frog",
+      "match": "\\b(import|from|as)\\b"
+    },
+    {
+      "name": "keyword.control.frog",
+      "match": "\\b(classobj|deffunc|if|else|for|in|while|break|continue|return|import|from|as)\\b"
+    },
+    {
+      "name": "variable.language.self.frog",
+      "match": "\\bself\\b"
+    },
+    {
+      "name": "constant.language.frog",
+      "match": "\\b(true|false|null)\\b"
+    },
+    {
+      "name": "constant.numeric.frog",
+      "match": "\\b[0-9]+(?:\\.[0-9]+)?\\b"
+    },
+    {
+      "name": "support.function.builtin.frog",
+      "match": "\\b(int|float|str|bool|type|len)\\b(?=\\s*\\()"
+    },
+    {
+      "name": "support.type.module.frog",
+      "match": "\\b(output|input|gui|time|pathlib|os)\\b"
+    },
+    {
+      "name": "entity.name.function.call.frog",
+      "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()"
+    },
+    {
+      "name": "keyword.operator.frog",
+      "match": "\\+\\+|--|[+*/%=!<>-]=?|&&|\\|\\|"
+    }
+  ]
+}

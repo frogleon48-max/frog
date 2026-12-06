@@ -1,0 +1,60 @@
+{
+  "name": "frog-language",
+  "displayName": "Frog Language",
+  "description": "Syntax highlighting and editing support for the Frog language.",
+  "version": "0.1.9",
+  "publisher": "frog-local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Themes"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "frog",
+        "aliases": [
+          "Frog",
+          "frog"
+        ],
+        "extensions": [
+          ".frog"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/frog.png",
+          "dark": "./icons/frog.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "frog",
+        "scopeName": "source.frog",
+        "path": "./syntaxes/frog.tmLanguage.json"
+      }
+    ],
+    "themes": [
+      {
+        "label": "Frog Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/frog-dark.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[frog]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true
+      }
+    }
+  },
+  "icon": "icons/frog.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/frogleon48-max/frog.git"
+  },
+  "homepage": "https://github.com/frogleon48-max/frog"
+}

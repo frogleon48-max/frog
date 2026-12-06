@@ -1,0 +1,14 @@
+classobj Main{
+    deffunc main(){
+        a=1
+        b=1
+        while(a<10000,b<10000){
+            output.print(a)
+            a=a+b
+            output.print(b)
+            b=b+a
+        }
+        return 0
+    }
+}
+

@@ -1,0 +1,25 @@
+{
+  "files.associations": {
+    "*.frog": "frog"
+  },
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": "keyword.control.frog",
+        "settings": {
+          "foreground": "#FF7C72"
+        }
+      },
+      {
+        "scope": [
+          "keyword.control.if.frog",
+          "keyword.control.import.frog",
+          "keyword.control.while.frog"
+        ],
+        "settings": {
+          "foreground": "#C586C0"
+        }
+      }
+    ]
+  }
+}

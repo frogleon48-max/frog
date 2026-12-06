@@ -1,0 +1,19 @@
+classobj a {
+    classobj b {
+        deffunc init(self, value) {
+            self.value = value
+        }
+
+        deffunc show(self) {
+            output.print(self.value)
+        }
+    }
+}
+
+classobj Main {
+    deffunc main() {
+        obj = a.b("嵌套类 b")
+        obj.show()
+        output.print(type(obj), type(obj) == a.b)
+    }
+}

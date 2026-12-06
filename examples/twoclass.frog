@@ -1,0 +1,1 @@
+classobj a{classobj b{}}classobj Main{deffunc main(){}}

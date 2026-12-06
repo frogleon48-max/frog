@@ -1,0 +1,815 @@
+#!/usr/bin/env python3
+"""Frog language: lexer, recursive-descent parser, and tree-walking interpreter."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass, field
+import os
+from pathlib import Path
+import sys
+
+from frog_stdlib import Factory, Namespace, load_module, path_member
+
+
+class FrogError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Token:
+    kind: str
+    value: object
+    line: int
+    column: int
+
+
+def fail(token, message):
+    raise FrogError(f"第 {token.line} 行，第 {token.column} 列：{message}")
+
+
+def tokenize(source):
+    tokens = []
+    i, line, column = 0, 1, 1
+
+    def advance():
+        nonlocal i, line, column
+        char = source[i]
+        i += 1
+        if char == '\n':
+            line, column = line + 1, 1
+        else:
+            column += 1
+        return char
+
+    while i < len(source):
+        char = source[i]
+        start = Token('', '', line, column)
+        if char in ' \t\r':
+            advance()
+        elif char == '\n':
+            tokens.append(Token('NEWLINE', advance(), start.line, start.column))
+        elif char == '#' or source.startswith('//', i):
+            while i < len(source) and source[i] != '\n':
+                advance()
+        elif source.startswith('/*', i):
+            advance()
+            advance()
+            while i < len(source) and not source.startswith('*/', i):
+                if source[i] == '\n':
+                    tokens.append(Token('NEWLINE', '\n', line, column))
+                advance()
+            if i == len(source):
+                fail(start, '块注释没有结束，缺少 */')
+            advance()
+            advance()
+        elif char in '\"\'':
+            quote = advance()
+            value = ''
+            escapes = {'n': '\n', 't': '\t', 'r': '\r', '\\': '\\', '"': '"', "'": "'"}
+            while i < len(source) and source[i] != quote:
+                if source[i] == '\n':
+                    fail(start, '字符串没有结束')
+                c = advance()
+                if c == '\\':
+                    if i == len(source):
+                        fail(start, '字符串没有结束')
+                    c = advance()
+                    if c not in escapes:
+                        fail(start, f'不支持的转义字符：\\{c}')
+                    c = escapes[c]
+                value += c
+            if i == len(source):
+                fail(start, '字符串没有结束')
+            advance()
+            tokens.append(Token('STRING', value, start.line, start.column))
+        elif char.isdigit():
+            begin = i
+            while i < len(source) and source[i].isdigit():
+                advance()
+            if i + 1 < len(source) and source[i] == '.' and source[i + 1].isdigit():
+                advance()
+                while i < len(source) and source[i].isdigit():
+                    advance()
+            number = source[begin:i]
+            tokens.append(Token('NUMBER', float(number) if '.' in number else int(number), start.line, start.column))
+        elif char.isalpha() or char == '_':
+            begin = i
+            while i < len(source) and (source[i].isalnum() or source[i] == '_'):
+                advance()
+            tokens.append(Token('NAME', source[begin:i], start.line, start.column))
+        else:
+            pair = source[i:i + 2]
+            if pair in ('++', '--', '+=', '-=', '*=', '/=', '%=', '==', '!=', '<=', '>=', '&&', '||'):
+                advance()
+                advance()
+                tokens.append(Token(pair, pair, start.line, start.column))
+            elif char in '{}[]();,.+-*/%=<>!':
+                advance()
+                tokens.append(Token(char, char, start.line, start.column))
+            else:
+                fail(start, f'无法识别的字符：{char!r}')
+    tokens.append(Token('EOF', '', line, column))
+    return tokens
+
+
+class Program(dict):
+    def __init__(self):
+        super().__init__()
+        self.imports = []
+
+
+class Parser:
+    PRECEDENCE = {'||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '>': 4, '<=': 4, '>=': 4,
+                  '+': 5, '-': 5, '*': 6, '/': 6, '%': 6}
+
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.pos = 0
+
+    @property
+    def current(self):
+        return self.tokens[self.pos]
+
+    def is_at(self, value):
+        return self.current.kind == value or (self.current.kind == 'NAME' and self.current.value == value)
+
+    def accept(self, value):
+        if self.is_at(value):
+            result = self.current
+            self.pos += 1
+            return result
+        return None
+
+    def expect(self, value):
+        token = self.accept(value)
+        if token is None:
+            fail(self.current, f'需要 {value}，实际为 {self.current.value!r}')
+        return token
+
+    def newlines(self):
+        while self.accept('NEWLINE'):
+            pass
+
+    def separators(self):
+        while self.accept('NEWLINE') or self.accept(';'):
+            pass
+
+    def parse(self):
+        classes = Program()
+        self.separators()
+        while not self.is_at('EOF'):
+            if self.is_at('import') or self.is_at('from'):
+                classes.imports.append(self.import_statement())
+                self.separators()
+                continue
+            self.class_definition(classes)
+            self.separators()
+        return classes
+
+    def class_definition(self, classes, parent=''):
+        self.expect('classobj')
+        name = self.expect('NAME')
+        qualified = f'{parent}.{name.value}' if parent else name.value
+        if qualified in classes:
+            fail(name, f'重复的类：{qualified}')
+        if parent and name.value in classes[parent]:
+            fail(name, f'类与函数重名：{qualified}')
+        self.newlines()
+        self.expect('{')
+        methods = {}
+        classes[qualified] = methods
+        self.separators()
+        while not self.is_at('}'):
+            if self.is_at('EOF'):
+                fail(self.current, '类没有结束，缺少 }')
+            if self.is_at('classobj'):
+                self.class_definition(classes, qualified)
+                self.separators()
+                continue
+            self.expect('deffunc')
+            method = self.expect('NAME')
+            self.expect('(')
+            params = []
+            self.newlines()
+            if not self.is_at(')'):
+                while True:
+                    param = self.expect('NAME')
+                    if param.value in params:
+                        fail(param, '重复的参数名')
+                    params.append(param.value)
+                    self.newlines()
+                    if not self.accept(','):
+                        break
+                    self.newlines()
+            self.expect(')')
+            body = self.block()
+            if method.value in methods:
+                fail(method, f'重复的函数：{method.value}')
+            if f'{qualified}.{method.value}' in classes:
+                fail(method, f'类与函数重名：{qualified}.{method.value}')
+            methods[method.value] = (params, body, method)
+            self.separators()
+        self.expect('}')
+
+    def block(self):
+        self.newlines()
+        self.expect('{')
+        body = []
+        self.separators()
+        while not self.is_at('}'):
+            if self.is_at('EOF'):
+                fail(self.current, '代码块没有结束，缺少 }')
+            body.append(self.statement())
+            self.separators()
+        self.expect('}')
+        return body
+
+    def end_statement(self):
+        if not (self.accept(';') or self.accept('NEWLINE') or self.is_at('}') or self.is_at('EOF')):
+            fail(self.current, '语句后需要分号或换行')
+
+    def import_statement(self):
+        token = self.current
+        selected = None
+        if self.accept('from'):
+            module = self.expect('NAME').value
+            self.expect('import')
+            selected = self.expect('NAME').value
+        else:
+            self.expect('import')
+            module = self.expect('NAME').value
+        alias = selected or module
+        if self.accept('as'):
+            alias = self.expect('NAME').value
+        self.end_statement()
+        return ('import', token, module, selected, alias)
+
+    def condition(self):
+        result = self.expression()
+        self.newlines()
+        while self.is_at(','):
+            comma = self.expect(',')
+            self.newlines()
+            right = self.expression()
+            operator = Token('&&', '&&', comma.line, comma.column)
+            result = ('binary', operator, result, right)
+            self.newlines()
+        return result
+
+    def statement(self):
+        token = self.current
+        if self.is_at('import') or self.is_at('from'):
+            return self.import_statement()
+        if self.accept('for'):
+            self.expect('(')
+            self.newlines()
+            if self.current.kind == 'NAME' and self.tokens[self.pos + 1].value == 'in':
+                variable = self.expect('NAME').value
+                self.expect('in')
+                iterable = self.expression()
+                self.newlines()
+                self.expect(')')
+                return ('foreach', token, variable, iterable, self.block())
+            init = None if self.is_at(';') else self.simple()
+            self.expect(';')
+            self.newlines()
+            condition = ('literal', token, True) if self.is_at(';') else self.condition()
+            self.expect(';')
+            self.newlines()
+            step = None if self.is_at(')') else self.simple()
+            self.expect(')')
+            return ('for', token, init, condition, step, self.block())
+        if self.accept('while') or self.accept('if'):
+            self.expect('(')
+            self.newlines()
+            condition = self.condition()
+            self.newlines()
+            self.expect(')')
+            body = self.block()
+            if token.value == 'while':
+                return ('while', token, condition, body)
+            self.newlines()
+            other = []
+            if self.accept('else'):
+                self.newlines()
+                other = [self.statement()] if self.is_at('if') else self.block()
+            return ('if', token, condition, body, other)
+        if self.accept('return'):
+            expr = None if self.current.kind in (';', 'NEWLINE', '}') else self.expression()
+            self.end_statement()
+            return ('return', token, expr)
+        if self.accept('break') or self.accept('continue'):
+            self.end_statement()
+            return (token.value, token)
+        result = self.simple()
+        self.end_statement()
+        return result
+
+    def simple(self):
+        expr = self.expression()
+        if self.current.kind in ('=', '+=', '-=', '*=', '/=', '%=', '++', '--'):
+            op = self.current
+            self.pos += 1
+            if expr[0] not in ('name', 'member'):
+                fail(op, '赋值或自增的左侧必须是变量名或对象属性')
+            value = ('literal', op, 1) if op.kind in ('++', '--') else self.expression()
+            return ('assign', op, expr, value)
+        return ('expr', expr[1], expr)
+
+    def expression(self, minimum=1):
+        token = self.current
+        if self.accept('!') or self.accept('-') or self.accept('+'):
+            left = ('unary', token, self.expression(7))
+        elif self.accept('('):
+            self.newlines()
+            left = self.expression()
+            self.newlines()
+            self.expect(')')
+        elif self.accept('NUMBER') or self.accept('STRING'):
+            left = ('literal', token, token.value)
+        elif self.accept('NAME'):
+            if token.value in ('true', 'false', 'null'):
+                left = ('literal', token, {'true': True, 'false': False, 'null': None}[token.value])
+            else:
+                left = ('name', token, token.value)
+        else:
+            fail(token, f'需要表达式，实际为 {token.value!r}')
+        while self.current.kind in ('.', '(', '['):
+            if self.accept('.'):
+                member = self.expect('NAME')
+                left = ('member', member, left, member.value)
+            elif self.accept('['):
+                index = self.expression()
+                self.expect(']')
+                left = ('index', token, left, index)
+            else:
+                self.expect('(')
+                args, kwargs = [], {}
+                self.newlines()
+                if not self.is_at(')'):
+                    while True:
+                        if self.current.kind == 'NAME' and self.tokens[self.pos + 1].kind == '=':
+                            key = self.expect('NAME')
+                            self.expect('=')
+                            if key.value in kwargs:
+                                fail(key, f'重复的关键字参数：{key.value}')
+                            kwargs[key.value] = self.expression()
+                        else:
+                            if kwargs:
+                                fail(self.current, '位置参数必须放在关键字参数之前')
+                            args.append(self.expression())
+                        self.newlines()
+                        if not self.accept(','):
+                            break
+                        self.newlines()
+                        if self.is_at(')'):
+                            break
+                self.expect(')')
+                left = ('invoke', token, left, args, kwargs)
+        while self.PRECEDENCE.get(self.current.kind, 0) >= minimum:
+            op = self.current
+            self.pos += 1
+            self.newlines()
+            right = self.expression(self.PRECEDENCE[op.kind] + 1)
+            left = ('binary', op, left, right)
+        return left
+
+
+class Flow(Exception):
+    def __init__(self, kind, token, value=None):
+        self.kind, self.token, self.value = kind, token, value
+
+
+def display(value):
+    if isinstance(value, Instance):
+        return f'<{value.class_name} 对象>'
+    if value is True:
+        return 'true'
+    if value is False:
+        return 'false'
+    if value is None:
+        return 'null'
+    return str(value)
+
+
+@dataclass(eq=False)
+class Instance:
+    class_name: str
+    fields: dict = field(default_factory=dict)
+
+
+@dataclass
+class ClassReference:
+    interpreter: object
+    class_name: str
+    token: Token = field(compare=False)
+
+    def __call__(self, *args, **kwargs):
+        return self.interpreter.construct(self.class_name, list(args), kwargs, self.token)
+
+    def __str__(self):
+        return f"<class '__main__.{self.class_name}'>"
+
+
+@dataclass(frozen=True)
+class TypeReference:
+    name: str
+    module: str = 'builtins'
+    constructor: object = field(default=None, compare=False, repr=False)
+
+    def __str__(self):
+        qualified = self.name if self.module == 'builtins' else f'{self.module}.{self.name}'
+        return f"<class '{qualified}'>"
+
+    def __call__(self, *args, **kwargs):
+        if self.constructor is None:
+            raise TypeError(f'不能直接创建 {self.name} 类型')
+        return self.constructor(*args, **kwargs)
+
+
+@dataclass
+class FunctionReference:
+    interpreter: object
+    owner: str
+    name: str
+    token: Token
+    receiver: object = None
+
+    def __call__(self, *args, **kwargs):
+        return self.interpreter.call(self.owner, self.name, list(args), self.token,
+                                     receiver=self.receiver, kwargs=kwargs)
+
+
+class TailCall(Exception):
+    def __init__(self, function, arguments, keywords, token, environment, discard):
+        super().__init__()
+        self.function = function
+        self.arguments = arguments
+        self.keywords = keywords
+        self.token = token
+        self.environment = environment
+        self.discard = discard
+
+
+class Interpreter:
+    def __init__(self, classes):
+        self.classes = classes
+        self.modules = {}
+        self.globals = {}
+        self.type_cache = {}
+        for name in ('int', 'float', 'str', 'bool', 'type'):
+            constructor = FunctionReference(self, '', name, Token('NAME', name, 1, 1))
+            reference = TypeReference(name, constructor=constructor)
+            self.globals[name] = reference
+            self.type_cache[('builtins', name)] = reference
+        for name in ('output', 'input', 'os'):
+            self.modules[name] = Namespace({
+                member: FunctionReference(self, '', f'{name}.{member}', Token('NAME', name, 1, 1))
+                for member in {'output': ['print'], 'input': ['read'], 'os': ['run']}[name]
+            })
+            if name != 'os':
+                self.globals[name] = self.modules[name]
+
+    def type_of(self, value, token):
+        if isinstance(value, Instance):
+            return ClassReference(self, value.class_name, token)
+        if isinstance(value, (ClassReference, TypeReference, Factory)):
+            return self.type_cache[('builtins', 'type')]
+        if isinstance(value, FunctionReference):
+            name = 'method' if value.receiver is not None else (
+                'builtin_function_or_method' if value.name in ('len', 'output.print', 'input.read', 'os.run') else 'function')
+            module, constructor = 'builtins', None
+        elif isinstance(value, Namespace):
+            if value.native_type is not None or '_widget' in value.members:
+                native_type = value.native_type or type(value.members['_widget'])
+                name, module, constructor = native_type.__name__, native_type.__module__, None
+            else:
+                name, module, constructor = 'module', 'builtins', None
+        else:
+            native_type = type(value)
+            name, module, constructor = native_type.__name__, native_type.__module__, native_type
+        key = (module, name)
+        if key not in self.type_cache:
+            self.type_cache[key] = TypeReference(name, module, constructor)
+        return self.type_cache[key]
+
+    def member(self, value, name, token):
+        if isinstance(value, (ClassReference, TypeReference)) and name in ('__name__', '__qualname__', '__module__'):
+            if isinstance(value, ClassReference):
+                if name == '__module__':
+                    return '__main__'
+                return value.class_name.rsplit('.', 1)[-1] if name == '__name__' else value.class_name
+            return value.module if name == '__module__' else value.name
+        if isinstance(value, (Instance, ClassReference)):
+            if isinstance(value, Instance) and name in value.fields:
+                return value.fields[name]
+            nested = f'{value.class_name}.{name}'
+            if nested in self.classes:
+                return ClassReference(self, nested, token)
+            if name not in self.classes[value.class_name]:
+                fail(token, f'未定义的函数或属性：{value.class_name}.{name}')
+            receiver = value if isinstance(value, Instance) else None
+            return FunctionReference(self, value.class_name, name, token, receiver)
+        if name.startswith('_'):
+            fail(token, f'无法访问内部成员：{name}')
+        if isinstance(value, Namespace):
+            if name not in value.members:
+                fail(token, f'没有成员：{name}')
+            return value.members[name]
+        if isinstance(value, Path):
+            return path_member(value, name)
+        fail(token, f'该值不是对象，无法访问成员 {name}')
+
+    def run(self):
+        self.execute(getattr(self.classes, 'imports', []), self.globals, 'Main')
+        if 'Main' not in self.classes or 'main' not in self.classes['Main']:
+            raise FrogError('找不到入口：请定义 classobj Main { deffunc main() { ... } }')
+        params, _, token = self.classes['Main']['main']
+        receiver = self.construct('Main', [], {}, token) if params and params[0] == 'self' else None
+        self.call('Main', 'main', [], token, receiver=receiver)
+
+    def construct(self, name, args, kwargs, token):
+        instance = Instance(name)
+        if 'init' in self.classes[name]:
+            result = self.call(name, 'init', args, token, receiver=instance, kwargs=kwargs)
+            if result is not None:
+                fail(token, f'{name}.init 不能返回非 null 的值')
+        elif args or kwargs:
+            fail(token, f'{name} 没有 init，创建对象时不接受参数')
+        return instance
+
+    def call(self, owner, name, args, token, env=None, receiver=None, kwargs=None):
+        discard_result = False
+        while True:
+            try:
+                result = self.call_once(owner, name, args, token, env, receiver, kwargs)
+                return None if discard_result else result
+            except TailCall as pending:
+                function = pending.function
+                owner, name = function.owner, function.name
+                args, kwargs = pending.arguments, pending.keywords
+                token, env = pending.token, pending.environment
+                receiver = function.receiver
+                discard_result = discard_result or pending.discard
+
+    def call_once(self, owner, name, args, token, env=None, receiver=None, kwargs=None):
+        kwargs = kwargs or {}
+        if kwargs and name in ('os.run', 'output.print', 'input.read', 'int', 'float', 'str', 'bool', 'type', 'len'):
+            fail(token, f'{name} 不接受关键字参数')
+        if name == 'os.run':
+            if len(args) != 1 or not isinstance(args[0], str):
+                fail(token, 'os.run 需要一个字符串参数：os.run("命令")')
+            sys.stdout.flush()
+            sys.stderr.flush()
+            try:
+                return os.system(args[0])
+            except (OSError, ValueError) as error:
+                fail(token, f'os.run 执行失败：{error}')
+        if name == 'output.print':
+            print(*(display(arg) for arg in args))
+            return None
+        if name == 'input.read':
+            if len(args) > 1:
+                fail(token, 'input.read 最多接受一个提示字符串')
+            try:
+                return input(display(args[0]) if args else '')
+            except EOFError:
+                fail(token, '输入已结束')
+        if name == 'type':
+            if len(args) != 1:
+                fail(token, f'type 需要一个参数，实际传入 {len(args)} 个')
+            return self.type_of(args[0], token)
+        if name in ('int', 'float', 'str', 'bool', 'len'):
+            if len(args) != 1:
+                fail(token, f'{name} 需要一个参数')
+            return {'int': int, 'float': float, 'str': display, 'bool': bool, 'len': len}[name](args[0])
+        if '.' in name:
+            owner, name = name.split('.', 1)
+            if env is not None and owner in env:
+                instance = env[owner]
+                if not isinstance(instance, Instance):
+                    fail(token, f'变量 {owner} 不是对象，无法调用方法 {name}')
+                owner = instance.class_name
+        methods = self.classes.get(owner, {})
+        if name not in methods:
+            fail(token, f'未定义的函数：{owner}.{name}')
+        params, body, definition = methods[name]
+        local = dict(self.globals)
+        if receiver is not None and params and params[0] == 'self':
+            local['self'] = receiver
+            params = params[1:]
+        if not kwargs and len(params) != len(args):
+            fail(token, f'{owner}.{name} 需要 {len(params)} 个参数，实际传入 {len(args)} 个')
+        if len(args) > len(params):
+            fail(token, f'{owner}.{name} 位置参数过多')
+        bound = dict(zip(params, args))
+        for key, value in kwargs.items():
+            if key not in params:
+                fail(token, f'{owner}.{name} 没有参数：{key}')
+            if key in bound:
+                fail(token, f'参数重复传入：{key}')
+            bound[key] = value
+        missing = [param for param in params if param not in bound]
+        if missing:
+            fail(token, f'{owner}.{name} 缺少参数：{", ".join(missing)}')
+        local.update(bound)
+        try:
+            self.execute(body, local, owner, tail=True)
+        except Flow as flow:
+            if flow.kind == 'return':
+                return flow.value
+            fail(flow.token, f'{flow.kind} 只能用在循环中')
+        return None
+
+    def resolve_class(self, name, owner):
+        scope = owner
+        while scope:
+            qualified = f'{scope}.{name}'
+            if qualified in self.classes:
+                return qualified
+            scope = scope.rpartition('.')[0]
+        return name if name in self.classes else None
+
+    def evaluate(self, node, env, owner, tail=False, discard=False):
+        kind, token, *parts = node
+        try:
+            if kind == 'literal':
+                return parts[0]
+            if kind == 'name':
+                name = parts[0]
+                if name in env:
+                    return env[name]
+                class_name = self.resolve_class(name, owner)
+                if class_name is not None:
+                    return ClassReference(self, class_name, token)
+                if name in self.classes.get(owner, {}) or name in ('int', 'float', 'str', 'len'):
+                    return FunctionReference(self, owner, name, token)
+                fail(token, f'未定义的变量：{name}')
+            if kind == 'member':
+                return self.member(self.evaluate(parts[0], env, owner), parts[1], token)
+            if kind == 'index':
+                return self.evaluate(parts[0], env, owner)[self.evaluate(parts[1], env, owner)]
+            if kind == 'invoke':
+                target, arguments, keywords = parts
+                args = [self.evaluate(arg, env, owner) for arg in arguments]
+                kwargs = {key: self.evaluate(arg, env, owner) for key, arg in keywords.items()}
+                # Preserve a = a() when the class and a local variable share a name.
+                if target[0] == 'name':
+                    class_name = self.resolve_class(target[2], owner)
+                    if class_name is not None:
+                        return self.construct(class_name, args, kwargs, token)
+                function = self.evaluate(target, env, owner)
+                if not callable(function):
+                    fail(token, '该值不可调用')
+                if isinstance(function, FunctionReference):
+                    if tail and function.name in self.classes.get(function.owner, {}):
+                        raise TailCall(function, args, kwargs, token, env, discard)
+                    return self.call(function.owner, function.name, args, token, env,
+                                     receiver=function.receiver, kwargs=kwargs)
+                if isinstance(function, TypeReference) and isinstance(function.constructor, FunctionReference):
+                    constructor = function.constructor
+                    return self.call(constructor.owner, constructor.name, args, token, env, kwargs=kwargs)
+                return function(*args, **kwargs)
+            if kind == 'unary':
+                value = self.evaluate(parts[0], env, owner)
+                if token.kind == '!':
+                    return not value
+                return -value if token.kind == '-' else +value
+            left = self.evaluate(parts[0], env, owner)
+            if token.kind == '&&':
+                return bool(left) and bool(self.evaluate(parts[1], env, owner))
+            if token.kind == '||':
+                return bool(left) or bool(self.evaluate(parts[1], env, owner))
+            right = self.evaluate(parts[1], env, owner)
+            return self.binary(token, left, right)
+        except RecursionError:
+            raise
+        except (TypeError, ValueError, ZeroDivisionError, OverflowError, OSError, LookupError, RuntimeError) as error:
+            fail(token, f'运算失败：{error}')
+
+    @staticmethod
+    def binary(token, left, right):
+        op = token.kind
+        if op == '+': return left + right
+        if op == '-': return left - right
+        if op == '*': return left * right
+        if op == '/': return left / right
+        if op == '%': return left % right
+        if op == '==': return left == right
+        if op == '!=': return left != right
+        if op == '<': return left < right
+        if op == '>': return left > right
+        if op == '<=': return left <= right
+        if op == '>=': return left >= right
+        fail(token, f'未知运算符：{op}')
+
+    def execute(self, body, env, owner, tail=False):
+        for index, node in enumerate(body):
+            last = tail and index == len(body) - 1
+            kind, token, *parts = node
+            if kind == 'import':
+                module, selected, alias = parts
+                try:
+                    if module not in self.modules:
+                        self.modules[module] = load_module(module)
+                    value = self.modules[module]
+                    env[alias] = self.member(value, selected, token) if selected else value
+                except (ImportError, RuntimeError) as error:
+                    fail(token, str(error))
+            elif kind == 'foreach':
+                variable, expression, loop_body = parts
+                values = self.evaluate(expression, env, owner)
+                try:
+                    iterator = iter(values)
+                except TypeError:
+                    fail(token, 'for in 需要可遍历的值')
+                for value in iterator:
+                    env[variable] = value
+                    try:
+                        self.execute(loop_body, env, owner)
+                    except Flow as flow:
+                        if flow.kind == 'break':
+                            break
+                        if flow.kind != 'continue':
+                            raise
+            elif kind == 'assign':
+                target, expr = parts
+                if target[0] == 'name':
+                    storage, name = env, target[2]
+                    missing = f'未定义的变量：{name}'
+                else:
+                    instance = self.evaluate(target[2], env, owner)
+                    if not isinstance(instance, Instance):
+                        fail(token, '只能给 Frog 对象设置属性')
+                    storage, name = instance.fields, target[3]
+                    missing = f'未定义的属性：{instance.class_name}.{name}'
+                value = self.evaluate(expr, env, owner)
+                if token.kind != '=':
+                    if name not in storage:
+                        fail(token, missing)
+                    op = '+' if token.kind == '++' else '-' if token.kind == '--' else token.kind[0]
+                    try:
+                        value = self.binary(Token(op, op, token.line, token.column), storage[name], value)
+                    except (TypeError, ValueError, ZeroDivisionError, OverflowError) as error:
+                        fail(token, f'运算失败：{error}')
+                storage[name] = value
+            elif kind == 'expr':
+                self.evaluate(parts[0], env, owner, tail=last, discard=True)
+            elif kind == 'return':
+                raise Flow(kind, token, self.evaluate(parts[0], env, owner, tail=True) if parts[0] else None)
+            elif kind in ('break', 'continue'):
+                raise Flow(kind, token)
+            elif kind == 'if':
+                condition, yes, no = parts
+                self.execute(yes if self.evaluate(condition, env, owner) else no, env, owner, tail=last)
+            else:
+                if kind == 'for':
+                    init, condition, step, loop_body = parts
+                    if init:
+                        self.execute([init], env, owner)
+                else:
+                    condition, loop_body = parts
+                    step = None
+                while self.evaluate(condition, env, owner):
+                    try:
+                        self.execute(loop_body, env, owner)
+                    except Flow as flow:
+                        if flow.kind == 'break':
+                            break
+                        if flow.kind != 'continue':
+                            raise
+                    if step:
+                        self.execute([step], env, owner)
+
+
+def run_source(source):
+    Interpreter(Parser(tokenize(source)).parse()).run()
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Frog 编程语言解释器（Python 3.9+）')
+    parser.add_argument('file', type=Path, help='要运行的 .frog 文件')
+    parser.add_argument('--check', action='store_true', help='只检查语法，不执行')
+    args = parser.parse_args()
+    try:
+        source = args.file.read_text(encoding='utf-8-sig')
+        program = Parser(tokenize(source)).parse()
+        if args.check:
+            print('语法检查通过')
+        else:
+            Interpreter(program).run()
+    except (FrogError, OSError, UnicodeError) as error:
+        print(f'{args.file}: {error}', file=sys.stderr)
+        return 1
+    except RecursionError:
+        print(f'{args.file}: 递归层数过深，请为递归调用设置停止条件', file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print('\n运行已中断', file=sys.stderr)
+        return 130
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

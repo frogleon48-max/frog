@@ -1,0 +1,71 @@
+{
+  "name": "Frog Dark",
+  "colors": {
+    "editor.background": "#182230",
+    "editor.foreground": "#E6EDF3"
+  },
+  "tokenColors": [
+    {
+      "scope": "keyword.control.frog",
+      "settings": {
+        "foreground": "#FF7C72"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#98C379"
+      }
+    },
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#7F8C98",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "constant.numeric",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#D19A66"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function",
+        "support.function"
+      ],
+      "settings": {
+        "foreground": "#61AFEF"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type",
+        "support.type"
+      ],
+      "settings": {
+        "foreground": "#E5C07B"
+      }
+    },
+    {
+      "scope": "constant.character.escape",
+      "settings": {
+        "foreground": "#56B6C2"
+      }
+    },
+    {
+      "scope": [
+        "keyword.control.if.frog",
+        "keyword.control.import.frog",
+        "keyword.control.while.frog"
+      ],
+      "settings": {
+        "foreground": "#C586C0"
+      }
+    }
+  ]
+}

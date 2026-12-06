@@ -1,0 +1,20 @@
+import time as clock
+from pathlib import Path
+
+classobj Main {
+    deffunc main() {
+        folder = Path("frog_demo")
+        folder.mkdir(parents=true, exist_ok=true)
+        file = folder / "hello.txt"
+        file.write_text("你好，Frog！", encoding="utf-8")
+        output.print(file.read_text())
+        output.print("文件名：", file.name)
+        output.print("绝对路径：", file.resolve())
+        output.print("大小：", file.stat().st_size)
+        for(item in folder.glob("*.txt")) {
+            output.print("找到：", item.name)
+        }
+        output.print("现在是：", clock.strftime("%Y-%m-%d %H:%M:%S"))
+        clock.sleep(0.1)
+    }
+}

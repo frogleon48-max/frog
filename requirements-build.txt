@@ -1,0 +1,3 @@
+# Only needed to rebuild releases; users of frog/frog.app need neither package.
+PyInstaller>=6.22.3,<7
+Pillow>=13,<14

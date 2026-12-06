@@ -1,0 +1,12 @@
+import json
+
+classobj Main {
+    deffunc main() {
+        data = json.loads('{"name":"Frog","numbers":[1,2,3],"ready":true}')
+        output.print(data["name"], data["ready"])
+        for(number in data["numbers"]) {
+            output.print(number)
+        }
+        // 读取自己的文件：data = json.load("data.json")
+    }
+}

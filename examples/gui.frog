@@ -1,0 +1,22 @@
+import gui
+import time
+from pathlib import Path
+
+classobj Main {
+    deffunc clicked() {
+        gui.showinfo("Frog", "按钮被点击了！现在是 " + time.strftime("%H:%M:%S"))
+    }
+
+    deffunc main() {
+        window = gui.Window("我的 Frog 窗口", 480, 280)
+        label = gui.Label(window, "Hello, Frog!", font="Helvetica 20")
+        label.pack(pady=20)
+        entry = gui.Entry(window, width=30)
+        entry.set("在这里输入文字")
+        entry.pack(pady=10)
+        button = gui.Button(window, "点我", command=clicked)
+        button.pack(pady=10)
+        output.print("当前目录：", Path.cwd())
+        window.mainloop()
+    }
+}

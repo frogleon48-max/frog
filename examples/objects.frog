@@ -1,0 +1,27 @@
+classobj Counter {
+    deffunc init(self, name, start) {
+        self.name = name
+        self.value = start
+    }
+
+    deffunc add(self, amount) {
+        self.value += amount
+        return self.value
+    }
+
+    deffunc show(self) {
+        output.print(self.name, self.value)
+    }
+}
+
+classobj Main {
+    deffunc main() {
+        first = Counter("第一个", 10)
+        second = Counter(name="第二个", start=0)
+        first.add(5)
+        first.show()
+        second.show()
+        second.value++
+        second.show()
+    }
+}

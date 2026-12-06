@@ -1,0 +1,21 @@
+classobj Person {
+    deffunc init(self, name) {
+        self.name = name
+    }
+}
+
+classobj Main {
+    deffunc main() {
+        output.print(type(123))
+        output.print(type(3.14))
+        output.print(type("hello"))
+        output.print(type(true))
+        output.print(type(null))
+        output.print(type(123) == int)
+        output.print(type(true) == bool)
+        person = Person("小明")
+        output.print(type(person))
+        output.print(type(person) == Person)
+        output.print(type(person).__name__)
+    }
+}

@@ -1,0 +1,32 @@
+import time as clock
+import os
+
+classobj a{
+    deffunc a(){
+        output.print("a")
+    }
+}
+
+classobj Main{
+    deffunc add(a,b){
+        return a+b
+    }
+    deffunc main(){
+        for(i=1;i<5;i++){
+            output.print(i);
+        }
+        a=1
+        while(a<5){
+            output.print(a);
+            a++;
+        }
+        t="happy"
+        output.print(t,"happy")
+        if (t=="happy"){
+            output.print(add(1,2))
+        }
+        a=a()
+        a.a()
+        os.run("sleep 1")
+    }
+}
