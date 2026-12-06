@@ -45,7 +45,7 @@ def main():
     destination = interpreter.parent / 'frog'
     library = Path(sys.prefix) / 'lib' / 'frog-language'
     library.mkdir(parents=True, exist_ok=True)
-    for name in ('frog.py', 'frog_stdlib.py'):
+    for name in ('frog.py', 'frog_stdlib.py', 'frog_help.py'):
         shutil.copy2(ROOT / name, library / name)
     (library / 'assets').mkdir(exist_ok=True)
     shutil.copy2(ROOT / 'assets/frog.png', library / 'assets/frog.png')

@@ -2,7 +2,7 @@
   "name": "frog-language",
   "displayName": "Frog Language",
   "description": "Syntax highlighting and editing support for the Frog language.",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publisher": "frog-local",
   "engines": {
     "vscode": "^1.85.0"

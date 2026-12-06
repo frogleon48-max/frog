@@ -4,7 +4,7 @@
 
 为 `.frog` 文件提供语法高亮、括号补全、注释快捷键和缩进支持。
 
-安装 `frog-language-0.1.9.vsix`：在 VS Code 扩展面板右上角 `…` 选择
+安装 `frog-language-0.1.10.vsix`：在 VS Code 扩展面板右上角 `…` 选择
 **Install from VSIX... / 从 VSIX 安装...**，然后选择安装包。
 重新打开 `.frog` 文件，右下角的语言模式应为 **Frog**。
 

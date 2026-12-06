@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 from frog_stdlib import Factory, Namespace, load_module, path_member
+from frog_help import OVERVIEW, TOPICS
 
 
 class FrogError(Exception):
@@ -119,6 +120,109 @@ class Program(dict):
         self.imports = []
 
 
+class FunctionBody(list):
+    def __init__(self, statements, global_names, local_names):
+        super().__init__(statements)
+        self.global_names = global_names
+        self.local_names = local_names
+
+
+class Environment(dict):
+    """Function locals with live global lookup and explicit global writes."""
+
+    def __init__(self, globals, body):
+        super().__init__()
+        self.globals = globals
+        self.global_names = body.global_names
+        self.local_names = body.local_names
+
+    def __contains__(self, name):
+        if name in self.global_names:
+            return name in self.globals
+        return (dict.__contains__(self, name)
+                or (name not in self.local_names and name in self.globals))
+
+    def __getitem__(self, name):
+        if name in self.global_names:
+            return self.globals[name]
+        if dict.__contains__(self, name):
+            return dict.__getitem__(self, name)
+        if name in self.local_names:
+            raise KeyError(name)
+        return self.globals[name]
+
+    def __setitem__(self, name, value):
+        if name in self.global_names:
+            self.globals[name] = value
+        else:
+            dict.__setitem__(self, name, value)
+
+
+def function_scope(body, params=(), module=False):
+    declared, used, bound = set(), set(), set(params)
+
+    def expression(node):
+        if isinstance(node, tuple):
+            if node and node[0] == 'name':
+                used.add(node[2])
+            else:
+                for part in node:
+                    expression(part)
+        elif isinstance(node, list):
+            for part in node:
+                expression(part)
+        elif isinstance(node, dict):
+            for part in node.values():
+                expression(part)
+
+    def statements(nodes, in_loop=False):
+        for kind, token, *parts in nodes:
+            if module and kind == 'return':
+                fail(token, 'return 只能用在函数中')
+            if module and kind in ('break', 'continue') and not in_loop:
+                fail(token, f'{kind} 只能用在循环中')
+            if kind == 'global':
+                for name in parts[0]:
+                    if name in params:
+                        fail(token, f'参数 {name} 不能声明为 global')
+                    if name in used:
+                        fail(token, f'变量 {name} 在 global 声明前已使用')
+                    if name in bound:
+                        fail(token, f'变量 {name} 在 global 声明前已赋值')
+                    declared.add(name)
+            elif kind == 'assign':
+                target, value = parts
+                if target[0] == 'name':
+                    bound.add(target[2])
+                else:
+                    expression(target[2])
+                expression(value)
+            elif kind == 'import':
+                bound.add(parts[2])
+            elif kind == 'if':
+                expression(parts[0])
+                statements(parts[1], in_loop)
+                statements(parts[2], in_loop)
+            elif kind == 'while':
+                expression(parts[0])
+                statements(parts[1], True)
+            elif kind == 'for':
+                init, condition, step, loop_body = parts
+                statements([init] if init else [])
+                expression(condition)
+                statements([step] if step else [])
+                statements(loop_body, True)
+            elif kind == 'foreach':
+                bound.add(parts[0])
+                expression(parts[1])
+                statements(parts[2], True)
+            else:
+                expression(parts)
+
+    statements(body)
+    return FunctionBody(body, declared, bound - declared)
+
+
 class Parser:
     PRECEDENCE = {'||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '>': 4, '<=': 4, '>=': 4,
                   '+': 5, '-': 5, '*': 6, '/': 6, '%': 6}
@@ -159,12 +263,12 @@ class Parser:
         classes = Program()
         self.separators()
         while not self.is_at('EOF'):
-            if self.is_at('import') or self.is_at('from'):
-                classes.imports.append(self.import_statement())
-                self.separators()
-                continue
-            self.class_definition(classes)
+            if self.is_at('classobj'):
+                self.class_definition(classes)
+            else:
+                classes.imports.append(self.statement())
             self.separators()
+        function_scope(classes.imports, module=True)
         return classes
 
     def class_definition(self, classes, parent=''):
@@ -208,7 +312,7 @@ class Parser:
                 fail(method, f'重复的函数：{method.value}')
             if f'{qualified}.{method.value}' in classes:
                 fail(method, f'类与函数重名：{qualified}.{method.value}')
-            methods[method.value] = (params, body, method)
+            methods[method.value] = (params, function_scope(body, params), method)
             self.separators()
         self.expect('}')
 
@@ -259,6 +363,12 @@ class Parser:
 
     def statement(self):
         token = self.current
+        if self.accept('global'):
+            names = [self.expect('NAME').value]
+            while self.accept(','):
+                names.append(self.expect('NAME').value)
+            self.end_statement()
+            return ('global', token, names)
         if self.is_at('import') or self.is_at('from'):
             return self.import_statement()
         if self.accept('for'):
@@ -463,10 +573,10 @@ class Interpreter:
             reference = TypeReference(name, constructor=constructor)
             self.globals[name] = reference
             self.type_cache[('builtins', name)] = reference
-        for name in ('output', 'input', 'os'):
+        for name in ('output', 'input', 'os', 'frog'):
             self.modules[name] = Namespace({
                 member: FunctionReference(self, '', f'{name}.{member}', Token('NAME', name, 1, 1))
-                for member in {'output': ['print'], 'input': ['read'], 'os': ['run']}[name]
+                for member in {'output': ['print'], 'input': ['read'], 'os': ['run'], 'frog': ['help']}[name]
             })
             if name != 'os':
                 self.globals[name] = self.modules[name]
@@ -478,7 +588,7 @@ class Interpreter:
             return self.type_cache[('builtins', 'type')]
         if isinstance(value, FunctionReference):
             name = 'method' if value.receiver is not None else (
-                'builtin_function_or_method' if value.name in ('len', 'output.print', 'input.read', 'os.run') else 'function')
+                'builtin_function_or_method' if value.name in ('len', 'output.print', 'input.read', 'os.run', 'frog.help') else 'function')
             module, constructor = 'builtins', None
         elif isinstance(value, Namespace):
             if value.native_type is not None or '_widget' in value.members:
@@ -529,6 +639,49 @@ class Interpreter:
         receiver = self.construct('Main', [], {}, token) if params and params[0] == 'self' else None
         self.call('Main', 'main', [], token, receiver=receiver)
 
+    def help_text(self, value):
+        if isinstance(value, str):
+            if value == 'topics':
+                return 'Frog help topics:\n' + '\n'.join(sorted(TOPICS))
+            if value in TOPICS:
+                return TOPICS[value]
+            if value in self.classes:
+                value = ClassReference(self, value, Token('NAME', value, 1, 1))
+            else:
+                owner, _, method = value.rpartition('.')
+                if method in self.classes.get(owner, {}):
+                    value = FunctionReference(self, owner, method, Token('NAME', method, 1, 1))
+                else:
+                    return f'No help found for {value!r}. Use frog.help("topics").'
+        if isinstance(value, Instance):
+            value = ClassReference(self, value.class_name, Token('NAME', value.class_name, 1, 1))
+        if isinstance(value, ClassReference):
+            name = value.class_name
+            lines = [f'Help on class {name}:']
+            for method, (params, _, _) in self.classes[name].items():
+                lines.append(f'  {method}({", ".join(params)})')
+            children = [key for key in self.classes if key.rpartition('.')[0] == name]
+            if children:
+                lines.append('  Nested classes: ' + ', '.join(children))
+            return '\n'.join(lines)
+        if isinstance(value, FunctionReference):
+            if value.name in TOPICS:
+                return TOPICS[value.name]
+            params, _, _ = self.classes[value.owner][value.name]
+            return f'Help on function {value.owner}.{value.name}({", ".join(params)}):'
+        if isinstance(value, TypeReference):
+            return TOPICS.get(value.name, f'Help on type {value.name}.')
+        for module, namespace in self.modules.items():
+            if value is namespace:
+                return TOPICS.get(module, f'Help on module {module}.')
+            for member, target in namespace.members.items():
+                if value is target:
+                    name = f'{module}.{member}'
+                    return TOPICS.get(name, f'Help on {name}:\n' + TOPICS.get(module, ''))
+        if isinstance(value, Namespace):
+            return 'Available members:\n' + '\n'.join(sorted(k for k in value.members if not k.startswith('_')))
+        return TOPICS.get(type(value).__name__, f'Help on value of type {type(value).__name__}.')
+
     def construct(self, name, args, kwargs, token):
         instance = Instance(name)
         if 'init' in self.classes[name]:
@@ -555,8 +708,13 @@ class Interpreter:
 
     def call_once(self, owner, name, args, token, env=None, receiver=None, kwargs=None):
         kwargs = kwargs or {}
-        if kwargs and name in ('os.run', 'output.print', 'input.read', 'int', 'float', 'str', 'bool', 'type', 'len'):
+        if kwargs and name in ('os.run', 'output.print', 'input.read', 'frog.help', 'int', 'float', 'str', 'bool', 'type', 'len'):
             fail(token, f'{name} 不接受关键字参数')
+        if name == 'frog.help':
+            if len(args) > 1:
+                fail(token, 'frog.help 最多接受一个参数')
+            print(self.help_text(args[0]) if args else OVERVIEW)
+            return None
         if name == 'os.run':
             if len(args) != 1 or not isinstance(args[0], str):
                 fail(token, 'os.run 需要一个字符串参数：os.run("命令")')
@@ -595,7 +753,7 @@ class Interpreter:
         if name not in methods:
             fail(token, f'未定义的函数：{owner}.{name}')
         params, body, definition = methods[name]
-        local = dict(self.globals)
+        local = Environment(self.globals, body)
         if receiver is not None and params and params[0] == 'self':
             local['self'] = receiver
             params = params[1:]
@@ -643,6 +801,8 @@ class Interpreter:
                 class_name = self.resolve_class(name, owner)
                 if class_name is not None:
                     return ClassReference(self, class_name, token)
+                if isinstance(env, Environment) and name in env.local_names:
+                    fail(token, f'局部变量 {name} 在赋值前被使用')
                 if name in self.classes.get(owner, {}) or name in ('int', 'float', 'str', 'len'):
                     return FunctionReference(self, owner, name, token)
                 fail(token, f'未定义的变量：{name}')
@@ -708,7 +868,9 @@ class Interpreter:
         for index, node in enumerate(body):
             last = tail and index == len(body) - 1
             kind, token, *parts = node
-            if kind == 'import':
+            if kind == 'global':
+                continue
+            elif kind == 'import':
                 module, selected, alias = parts
                 try:
                     if module not in self.modules:

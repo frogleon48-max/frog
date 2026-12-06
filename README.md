@@ -125,7 +125,43 @@ classobj Main {
 - Comments use `// comment`, `# comment`, or `/* block comment */`.
 - String escapes include `\n`, `\t`, `\r`, `\\`, `\"`, and `\'`.
 
-Frog parses and executes its own syntax without Python's `eval` or `exec`. Inheritance, array literals, and assignment to global variables are not currently supported.
+Frog parses and executes its own syntax without Python's `eval` or `exec`. Inheritance and array literals are not currently supported.
+
+## Global variables
+
+Assign variables at the top level to initialize program-wide values. A function can read globals directly. To assign to them, declare `global` before using or assigning the name:
+
+```text
+count = 0
+classobj Main {
+    deffunc add() {
+        global count
+        count++
+    }
+    deffunc main() {
+        add()
+        add()
+        output.print(count)  // 2
+    }
+}
+```
+
+`global a, b` declares multiple names and applies to the whole function, including declarations inside conditionals or loops. Assignment can create a previously undefined global. Without `global`, assignment creates a local variable; reading that local before assignment is an error. A parameter cannot also be global. Other functions see global updates immediately, including during recursive calls. See [examples/global.frog](examples/global.frog).
+
+## Built-in help
+
+`frog` is available without importing. Use these calls inside `Main.main()` or another function:
+
+```text
+frog.help()              // Overview
+frog.help("global")      // Language feature
+frog.help("topics")      // All documented topics
+frog.help("json.load")   // Library function
+frog.help(Person)        // Class and method signatures
+frog.help(Person.method) // Function signature
+```
+
+Imported module objects and functions, instances, and type objects are also accepted, such as `frog.help(json)` or `frog.help(int)`. Help prints to the terminal and returns `null`; it does not open Python's interactive pager. See [examples/help.frog](examples/help.frog).
 
 ## Type inspection
 
@@ -240,7 +276,7 @@ from pathlib import Path
 from time import sleep as pause
 ```
 
-Top-level imports are available to all functions. Imports inside a function are local to that call. All five modules require an explicit import; `output` and `input` are available without importing.
+Top-level imports are available to all functions. Imports inside a function are local to that call. All five modules require an explicit import; `output`, `input`, and `frog` are available without importing.
 
 Importing other `.frog` files, arbitrary Python modules, or third-party Python packages is not currently supported.
 
@@ -361,7 +397,7 @@ A long `time.sleep` inside a callback blocks the interface. Use `window.after(10
 
 ## VS Code support
 
-Install `frog-language-0.1.9.vsix` from the release downloads or your local `releases/` directory. Open the extensions panel's `…` menu and choose **Install from VSIX...**. Reopen a `.frog` file; the language mode should be **Frog**.
+Install `frog-language-0.1.10.vsix` from the release downloads or your local `releases/` directory. Open the extensions panel's `…` menu and choose **Install from VSIX...**. Reopen a `.frog` file; the language mode should be **Frog**.
 
 The extension includes syntax highlighting, bracket completion, comment shortcuts, indentation, file icons, and the **Frog Dark** color theme.
 

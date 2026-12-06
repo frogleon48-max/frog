@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Syntax highlighting, bracket completion, comment shortcuts, and indentation support for `.frog` files.
 
-Install `frog-language-0.1.9.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
+Install `frog-language-0.1.10.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
 
 `if`, `while`, `import`, `from`, and `as` use `#C586C0`. Other keywords, including `classobj` and `deffunc`, use `#FF7C72`.
 

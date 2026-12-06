@@ -63,7 +63,7 @@ def main():
                 archive.write(path, path.relative_to(ROOT).as_posix())
         # Keep a complete, rebuildable source tree alongside the ready-to-run files.
         sources = [ROOT / name for name in
-                   ('frog.py', 'frog_stdlib.py', 'frog.png', 'README.md', 'README.zh-CN.md',
+                   ('frog.py', 'frog_stdlib.py', 'frog_help.py', 'frog.png', 'README.md', 'README.zh-CN.md',
                     '.gitignore', 'requirements-build.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md')]
         for name in ('scripts', 'tests', 'editor', 'assets', 'examples', '.vscode', 'third_party'):
             sources.extend(path for path in (ROOT / name).rglob('*')

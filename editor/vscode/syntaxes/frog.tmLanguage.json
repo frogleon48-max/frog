@@ -70,7 +70,7 @@
     },
     {
       "name": "keyword.control.frog",
-      "match": "\\b(classobj|deffunc|if|else|for|in|while|break|continue|return|import|from|as)\\b"
+      "match": "\\b(classobj|deffunc|if|else|for|in|while|break|continue|return|global|import|from|as)\\b"
     },
     {
       "name": "variable.language.self.frog",
@@ -90,7 +90,7 @@
     },
     {
       "name": "support.type.module.frog",
-      "match": "\\b(output|input|gui|time|pathlib|os)\\b"
+      "match": "\\b(output|input|gui|time|pathlib|os|json|frog)\\b"
     },
     {
       "name": "entity.name.function.call.frog",

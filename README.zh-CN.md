@@ -124,6 +124,46 @@ classobj Main {
 - 注释：`// 注释`、`# 注释`、`/* 块注释 */`。
 - 字符串转义：`\n`、`\t`、`\r`、`\\`、`\"`、`\'`。
 
+## 全局变量 global
+
+在文件顶层赋值可以初始化全局变量。函数可以直接读取全局变量；需要修改时，先声明 `global`：
+
+```text
+count = 0
+classobj Main {
+    deffunc add() {
+        global count
+        count++
+    }
+    deffunc main() {
+        add()
+        add()
+        output.print(count)  // 2
+    }
+}
+```
+
+支持 `global a, b` 同时声明多个变量，声明作用于整个函数，包括写在条件或循环中的声明。
+赋值可以创建此前不存在的全局变量。不写 `global` 的赋值会创建局部变量，局部变量在赋值前读取会报错。
+`global` 必须写在该变量的使用或赋值之前，也不能与函数参数同名。其他函数会立即读到全局修改，包括递归调用。
+完整示例见 `examples/global.frog`。
+
+## 内置帮助 frog.help
+
+`frog` 无需导入，在 `Main.main()` 或其他函数中使用：
+
+```text
+frog.help()              // 帮助概览
+frog.help("global")      // 语言功能说明
+frog.help("topics")      // 所有帮助主题
+frog.help("json.load")   // 库函数说明
+frog.help(Person)        // 类和方法参数
+frog.help(Person.method) // 函数参数
+```
+
+也接受导入的库、库函数、实例和类型，例如 `frog.help(json)`、`frog.help(int)`。
+帮助会打印到终端并返回 `null`，不会进入 Python 的交互式帮助分页器。示例见 `examples/help.frog`。
+
 ## type 类型查询
 
 `type(x)` 返回类型对象，行为与 Python 的单参数 `type(x)` 一致：
@@ -234,7 +274,7 @@ GUI 中可以写 `command=self.clicked`。通过类显式调用时可写 `Person
 运行示例：`python3 frog.py examples/objects.frog`；
 GUI 计数器：`python3 frog.py examples/gui_self.frog`。
 
-当前版本暂不支持继承、数组字面量和全局变量赋值。
+当前版本暂不支持继承和数组字面量。
 解释器按上述语法自行解析、执行，不使用 Python 的 `eval` 或 `exec`。
 
 ## 导入库
@@ -249,7 +289,7 @@ from time import sleep as pause
 ```
 
 顶层导入的名字在所有函数中可用；函数内导入的名字只在该次调用中可用。
-`gui`、`time`、`pathlib`、`os`、`json` 均需要显式导入；`output`、`input` 可直接使用。
+`gui`、`time`、`pathlib`、`os`、`json` 均需要显式导入；`output`、`input`、`frog` 可直接使用。
 例如执行系统命令前先写 `import os`，再调用 `os.run("echo hello")`。
 目前不支持导入其他 `.frog` 文件、任意 Python 模块或第三方 Python 库。
 
@@ -379,7 +419,7 @@ python3 scripts/build_release.py
 
 ## VS Code 语法高亮
 
-安装 `releases/frog-language-0.1.9.vsix`：在 VS Code 扩展面板的 `…` 菜单选择
+安装 `releases/frog-language-0.1.10.vsix`：在 VS Code 扩展面板的 `…` 菜单选择
 **从 VSIX 安装...**。重新打开 `.frog` 文件即可自动识别 Frog 语言。
 `if`、`while`、`import`、`from` 和 `as` 使用 `#C586C0`；`deffunc`、`classobj`、`return` 等其他关键字使用 `#FF7C72`。
 在其他项目中可以选择扩展提供的 **Frog Dark** 颜色主题。

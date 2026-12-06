@@ -1,0 +1,14 @@
+count = 0
+
+classobj Main {
+    deffunc add() {
+        global count
+        count++
+    }
+
+    deffunc main() {
+        add()
+        add()
+        output.print(count)
+    }
+}
