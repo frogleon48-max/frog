@@ -20,8 +20,8 @@ class NestedClassTests(unittest.TestCase):
         self.assertEqual(self.output('''
             classobj a {
                 classobj b {
-                    deffunc init(self, value) { self.value=value; }
-                    deffunc add(self, amount) { self.value+=amount; return self.value; }
+                    deffunc init(thisobj, value) { thisobj.value=value; }
+                    deffunc add(thisobj, amount) { thisobj.value+=amount; return thisobj.value; }
                 }
             }
             classobj Main { deffunc main() {
@@ -51,7 +51,7 @@ class NestedClassTests(unittest.TestCase):
             classobj b { deffunc label() { return "global"; } }
             classobj a {
                 classobj b {
-                    deffunc init(self) { self.value="nested"; }
+                    deffunc init(thisobj) { thisobj.value="nested"; }
                     deffunc loop(n) { if(n==0) { return b(); } return loop(n-1); }
                 }
                 classobj c { deffunc make() { return b(); } }

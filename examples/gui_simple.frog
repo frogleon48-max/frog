@@ -1,6 +1,6 @@
 import gui
 
-classobj Main {
+File gui_simple {
     deffunc clicked() {
         gui.showinfo("提示", "你好！")
     }

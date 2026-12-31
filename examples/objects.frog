@@ -1,20 +1,20 @@
 classobj Counter {
-    deffunc init(self, name, start) {
-        self.name = name
-        self.value = start
+    deffunc init(thisobj, name, start) {
+        thisobj.name = name
+        thisobj.value = start
     }
 
-    deffunc add(self, amount) {
-        self.value += amount
-        return self.value
+    deffunc add(thisobj, amount) {
+        thisobj.value += amount
+        return thisobj.value
     }
 
-    deffunc show(self) {
-        output.print(self.name, self.value)
+    deffunc show(thisobj) {
+        output.print(thisobj.name, thisobj.value)
     }
 }
 
-classobj Main {
+File objects {
     deffunc main() {
         first = Counter("第一个", 10)
         second = Counter(name="第二个", start=0)

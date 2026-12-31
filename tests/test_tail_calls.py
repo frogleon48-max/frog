@@ -30,15 +30,15 @@ class TailCallTests(unittest.TestCase):
         '''
         self.assertEqual(self.output(source), '50005000\n')
 
-    def test_self_main_repeats_with_independent_local_frames(self):
+    def test_thisobj_main_repeats_with_independent_local_frames(self):
         source = '''
             classobj Main {
-                deffunc init(self) { self.count=0; }
-                deffunc main(self) {
+                deffunc init(thisobj) { thisobj.count=0; }
+                deffunc main(thisobj) {
                     local=1
-                    self.count+=local
-                    if(self.count<10000) { self.main(); }
-                    else { output.print(self.count); }
+                    thisobj.count+=local
+                    if(thisobj.count<10000) { thisobj.main(); }
+                    else { output.print(thisobj.count); }
                 }
             }
         '''

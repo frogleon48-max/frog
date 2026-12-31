@@ -2,6 +2,7 @@
 """Frog language: lexer, recursive-descent parser, and tree-walking interpreter."""
 
 from __future__ import annotations
+from collections import ChainMap
 
 import argparse
 from dataclasses import dataclass, field
@@ -9,8 +10,11 @@ import os
 from pathlib import Path
 import sys
 
-from frog_stdlib import Factory, Namespace, load_module, path_member
-from frog_help import OVERVIEW, TOPICS
+from frog_stdlib import Factory, InputNamespace, Namespace, load_module, path_member
+from frog_help import OVERVIEW, TOPICS, VERSION
+
+
+RECEIVER_NAME = 'thisobj'
 
 
 class FrogError(Exception):
@@ -118,6 +122,10 @@ class Program(dict):
     def __init__(self):
         super().__init__()
         self.imports = []
+        self.files = {}
+        self.sources = {}
+        self.entry_file = None
+        self.root_files = []
 
 
 class FunctionBody(list):
@@ -263,7 +271,9 @@ class Parser:
         classes = Program()
         self.separators()
         while not self.is_at('EOF'):
-            if self.is_at('classobj'):
+            if self.is_at('File'):
+                self.file_definition(classes)
+            elif self.is_at('classobj'):
                 self.class_definition(classes)
             else:
                 classes.imports.append(self.statement())
@@ -271,9 +281,19 @@ class Parser:
         function_scope(classes.imports, module=True)
         return classes
 
-    def class_definition(self, classes, parent=''):
-        self.expect('classobj')
+    def file_definition(self, classes):
+        self.expect('File')
         name = self.expect('NAME')
+        if name.value in classes:
+            fail(name, f'重复的 File 或类：{name.value}')
+        classes.files[name.value] = []
+        self.class_definition(classes, file_name=name)
+        function_scope(classes.files[name.value], module=True)
+
+    def class_definition(self, classes, parent='', file_name=None):
+        if file_name is None:
+            self.expect('classobj')
+        name = file_name or self.expect('NAME')
         qualified = f'{parent}.{name.value}' if parent else name.value
         if qualified in classes:
             fail(name, f'重复的类：{qualified}')
@@ -289,6 +309,10 @@ class Parser:
                 fail(self.current, '类没有结束，缺少 }')
             if self.is_at('classobj'):
                 self.class_definition(classes, qualified)
+                self.separators()
+                continue
+            if file_name is not None and not self.is_at('deffunc'):
+                classes.files[qualified].append(self.statement())
                 self.separators()
                 continue
             self.expect('deffunc')
@@ -337,17 +361,25 @@ class Parser:
         token = self.current
         selected = None
         if self.accept('from'):
-            module = self.expect('NAME').value
+            module = self.import_name()
             self.expect('import')
             selected = self.expect('NAME').value
         else:
-            self.expect('import')
-            module = self.expect('NAME').value
-        alias = selected or module
+            if not self.accept('imports'):
+                self.expect('import')
+            module = self.import_name()
+        alias = selected or Path(module).stem
         if self.accept('as'):
             alias = self.expect('NAME').value
         self.end_statement()
         return ('import', token, module, selected, alias)
+
+    def import_name(self):
+        if self.current.kind == 'STRING':
+            token = self.current
+            self.pos += 1
+            return token.value
+        return self.expect('NAME').value
 
     def condition(self):
         result = self.expression()
@@ -369,7 +401,7 @@ class Parser:
                 names.append(self.expect('NAME').value)
             self.end_statement()
             return ('global', token, names)
-        if self.is_at('import') or self.is_at('from'):
+        if self.is_at('import') or self.is_at('imports') or self.is_at('from'):
             return self.import_statement()
         if self.accept('for'):
             self.expect('(')
@@ -562,13 +594,107 @@ class TailCall(Exception):
         self.discard = discard
 
 
+
+def link_source(source, filename='<source>'):
+    """Resolve source dependencies once, before execution or native code generation."""
+    result = Program()
+    loaded, pending = {}, []
+    builtins = {'gui', 'json', 'os', 'pathlib', 'time', 'output', 'input', 'frog'}
+
+    def scan(value, base):
+        if isinstance(value, tuple):
+            if value and value[0] == 'import':
+                pending.append((value, base))
+            else:
+                for part in value:
+                    scan(part, base)
+        elif isinstance(value, (list, dict)):
+            for part in (value.values() if isinstance(value, dict) else value):
+                scan(part, base)
+
+    def load(text, path):
+        key = str(path.resolve())
+        if key in loaded:
+            return loaded[key]
+        namespace = f'$source{len(loaded)}'
+        loaded[key] = namespace
+        try:
+            program = Parser(tokenize(text)).parse()
+        except FrogError as error:
+            raise FrogError(f'{path.name}: {error}') from error
+        exports = list(program.files) + [name for name in program if '.' not in name and name not in program.files]
+        result.sources[namespace] = exports
+        for name, methods in program.items():
+            if name in result:
+                raise FrogError(f'{path.name}: 重复的 File 或类：{name}')
+            result[name] = methods
+        result.files.update(program.files)
+        result.imports.extend(program.imports)
+        scan(program.imports, path.parent)
+        scan(program.files, path.parent)
+        for methods in program.values():
+            for _, body, _ in methods.values():
+                scan(body, path.parent)
+        return namespace
+
+    root = Path(filename) if filename != '<source>' else Path.cwd() / '<source>'
+    root_namespace = load(source, root)
+    result.root_files = [name for name in result.sources[root_namespace] if name in result.files]
+    if result.root_files:
+        if filename != '<source>':
+            result.entry_file = root.stem
+        else:
+            # Source-string APIs have no filename: use the sole entry candidate.
+            candidates = [name for name in result.root_files if 'main' in result[name]]
+            result.entry_file = (candidates[0] if len(candidates) == 1 else
+                                 'main' if 'main' in result.root_files else result.root_files[0])
+    # Discover dependencies until no new source remains. Logical File imports may
+    # refer to blocks declared in sources discovered by a later import.
+    resolved = {}
+    index = 0
+    while index < len(pending):
+        node, base = pending[index]
+        index += 1
+        module = node[2]
+        if module in result.files or module in builtins:
+            continue
+        path = base / module
+        if path.suffix != '.frog':
+            path = path.with_name(path.name + '.frog')
+        if path.is_file():
+            namespace = load(path.read_text(encoding='utf-8-sig'), path)
+            resolved[id(node)] = '$file:' + path.stem if path.stem in result.files and path.stem in result.sources[namespace] else namespace
+        elif '/' in module or module.endswith('.frog'):
+            fail(node[1], f'找不到源码文件：{module}')
+    for node, _ in pending:
+        if node[2] not in result.files and node[2] not in builtins and id(node) not in resolved:
+            fail(node[1], f'未知模块，找不到 File 或源码文件：{node[2]}')
+
+    def patch(value):
+        if isinstance(value, tuple):
+            if value and value[0] == 'import' and id(value) in resolved:
+                return (*value[:2], resolved[id(value)], *value[3:])
+            return tuple(patch(part) for part in value)
+        if isinstance(value, FunctionBody):
+            return FunctionBody([patch(part) for part in value], value.global_names, value.local_names)
+        if isinstance(value, list):
+            return [patch(part) for part in value]
+        return value
+    result.imports = patch(result.imports)
+    result.files = {name: patch(body) for name, body in result.files.items()}
+    for methods in result.values():
+        for name, (params, body, token) in list(methods.items()):
+            methods[name] = (params, patch(body), token)
+    return result
+
+
 class Interpreter:
     def __init__(self, classes):
         self.classes = classes
         self.modules = {}
         self.globals = {}
         self.type_cache = {}
-        for name in ('int', 'float', 'str', 'bool', 'type'):
+        for name in ('int', 'float', 'str', 'bool', 'type', 'range'):
             constructor = FunctionReference(self, '', name, Token('NAME', name, 1, 1))
             reference = TypeReference(name, constructor=constructor)
             self.globals[name] = reference
@@ -578,8 +704,85 @@ class Interpreter:
                 member: FunctionReference(self, '', f'{name}.{member}', Token('NAME', name, 1, 1))
                 for member in {'output': ['print'], 'input': ['read'], 'os': ['run'], 'frog': ['help']}[name]
             })
+            if name == 'input':
+                self.modules[name] = InputNamespace(
+                    FunctionReference(self, '', 'input', Token('NAME', 'input', 1, 1)),
+                    self.modules[name].members['read'])
+            if name == 'frog':
+                self.modules[name].members['version'] = VERSION
             if name != 'os':
                 self.globals[name] = self.modules[name]
+
+    def run_file_entry(self, name, root_files):
+        if name not in root_files:
+            raise FrogError(f'找不到入口：请在当前源码中定义与文件名同名的 File {name} {{ deffunc main() {{ ... }} }}')
+        if 'main' not in self.classes[name]:
+            raise FrogError(f'File {name} 需要定义 deffunc main()')
+        self.initialize_file(name)
+        self.call(name, 'main', [], self.classes[name]['main'][2])
+
+    def setup_files(self, files, sources):
+        self.file_bodies = files
+        self.file_states = {}
+        self.file_globals = {}
+        self.file_modules = {}
+        for name in files:
+            namespace = ChainMap({}, self.globals)
+            for method, (_, _, token) in self.classes[name].items():
+                namespace[method] = FunctionReference(self, name, method, token)
+            for child in self.classes:
+                if child.rpartition('.')[0] == name:
+                    namespace[child.rpartition('.')[2]] = ClassReference(self, child, Token('NAME', child, 1, 1))
+            self.file_globals[name] = namespace
+            self.file_modules[name] = Namespace(namespace)
+            self.modules['$file:' + name] = self.file_modules[name]
+            if name not in {'gui', 'json', 'os', 'pathlib', 'time', 'output', 'input', 'frog'}:
+                self.modules[name] = self.file_modules[name]
+        for key, exports in sources.items():
+            self.modules[key] = Namespace({name: self.file_modules[name] if name in files else
+                ClassReference(self, name, Token('NAME', name, 1, 1)) for name in exports})
+            # A file whose stem matches its File block exposes that block directly
+            # through the normal logical import path.
+        self.source_exports = sources
+
+    def module_globals(self, owner):
+        scope = owner.split('.', 1)[0]
+        if scope in self.file_globals:
+            self.initialize_file(scope)
+            return self.file_globals[scope]
+        return self.globals
+
+    def initialize_file(self, name):
+        if name not in self.file_bodies or self.file_states.get(name) == 'ready':
+            return
+        if self.file_states.get(name) == 'loading':
+            return  # declarations exist already, allowing mutually imported modules
+        self.file_states[name] = 'loading'
+        try:
+            self.execute_file(name)
+        except BaseException:
+            self.file_states.pop(name, None)
+            raise
+        self.file_states[name] = 'ready'
+
+    def import_module(self, module, selected, alias, env, token):
+        try:
+            if module in self.source_exports:
+                for name in self.source_exports[module]:
+                    self.initialize_file(name)
+            if module.startswith('$file:'):
+                self.initialize_file(module[6:])
+            elif module not in {'gui', 'json', 'os', 'pathlib', 'time', 'output', 'input', 'frog'}:
+                self.initialize_file(module)
+            if module not in self.modules:
+                self.modules[module] = load_module(module)
+            value = self.modules[module]
+            env[alias] = self.member(value, selected, token) if selected else value
+        except (ImportError, RuntimeError) as error:
+            fail(token, str(error))
+
+    def execute_file(self, name):
+        self.execute(self.file_bodies[name], self.file_globals[name], name)
 
     def type_of(self, value, token):
         if isinstance(value, Instance):
@@ -588,7 +791,7 @@ class Interpreter:
             return self.type_cache[('builtins', 'type')]
         if isinstance(value, FunctionReference):
             name = 'method' if value.receiver is not None else (
-                'builtin_function_or_method' if value.name in ('len', 'output.print', 'input.read', 'os.run', 'frog.help') else 'function')
+                'builtin_function_or_method' if value.name in ('len', 'output.print', 'input', 'input.read', 'os.run', 'frog.help') else 'function')
             module, constructor = 'builtins', None
         elif isinstance(value, Namespace):
             if value.native_type is not None or '_widget' in value.members:
@@ -632,11 +835,16 @@ class Interpreter:
         fail(token, f'该值不是对象，无法访问成员 {name}')
 
     def run(self):
+        self.setup_files(getattr(self.classes, 'files', {}), getattr(self.classes, 'sources', {}))
         self.execute(getattr(self.classes, 'imports', []), self.globals, 'Main')
+        entry = getattr(self.classes, 'entry_file', None)
+        if entry is not None:
+            self.run_file_entry(entry, self.classes.root_files)
+            return
         if 'Main' not in self.classes or 'main' not in self.classes['Main']:
             raise FrogError('找不到入口：请定义 classobj Main { deffunc main() { ... } }')
         params, _, token = self.classes['Main']['main']
-        receiver = self.construct('Main', [], {}, token) if params and params[0] == 'self' else None
+        receiver = self.construct('Main', [], {}, token) if params and params[0] == RECEIVER_NAME else None
         self.call('Main', 'main', [], token, receiver=receiver)
 
     def help_text(self, value):
@@ -708,7 +916,7 @@ class Interpreter:
 
     def call_once(self, owner, name, args, token, env=None, receiver=None, kwargs=None):
         kwargs = kwargs or {}
-        if kwargs and name in ('os.run', 'output.print', 'input.read', 'frog.help', 'int', 'float', 'str', 'bool', 'type', 'len'):
+        if kwargs and name in ('os.run', 'output.print', 'input', 'input.read', 'frog.help', 'int', 'float', 'str', 'bool', 'type', 'len', 'range'):
             fail(token, f'{name} 不接受关键字参数')
         if name == 'frog.help':
             if len(args) > 1:
@@ -727,13 +935,20 @@ class Interpreter:
         if name == 'output.print':
             print(*(display(arg) for arg in args))
             return None
-        if name == 'input.read':
+        if name in ('input', 'input.read'):
             if len(args) > 1:
-                fail(token, 'input.read 最多接受一个提示字符串')
+                fail(token, f'{name} 最多接受一个提示字符串')
             try:
                 return input(display(args[0]) if args else '')
             except EOFError:
                 fail(token, '输入已结束')
+        if name == 'range':
+            if not 1 <= len(args) <= 3:
+                fail(token, 'range 需要 1 到 3 个整数参数')
+            try:
+                return range(*args)
+            except (TypeError, ValueError) as error:
+                fail(token, f'range 参数错误：{error}')
         if name == 'type':
             if len(args) != 1:
                 fail(token, f'type 需要一个参数，实际传入 {len(args)} 个')
@@ -753,9 +968,9 @@ class Interpreter:
         if name not in methods:
             fail(token, f'未定义的函数：{owner}.{name}')
         params, body, definition = methods[name]
-        local = Environment(self.globals, body)
-        if receiver is not None and params and params[0] == 'self':
-            local['self'] = receiver
+        local = Environment(self.module_globals(owner), body)
+        if receiver is not None and params and params[0] == RECEIVER_NAME:
+            local[RECEIVER_NAME] = receiver
             params = params[1:]
         if not kwargs and len(params) != len(args):
             fail(token, f'{owner}.{name} 需要 {len(params)} 个参数，实际传入 {len(args)} 个')
@@ -784,10 +999,10 @@ class Interpreter:
         scope = owner
         while scope:
             qualified = f'{scope}.{name}'
-            if qualified in self.classes:
+            if qualified in self.classes and qualified not in getattr(self, 'file_bodies', {}):
                 return qualified
             scope = scope.rpartition('.')[0]
-        return name if name in self.classes else None
+        return name if name in self.classes and name not in getattr(self, 'file_bodies', {}) else None
 
     def evaluate(self, node, env, owner, tail=False, discard=False):
         kind, token, *parts = node
@@ -820,6 +1035,8 @@ class Interpreter:
                     if class_name is not None:
                         return self.construct(class_name, args, kwargs, token)
                 function = self.evaluate(target, env, owner)
+                if isinstance(function, InputNamespace):
+                    function = function.function
                 if not callable(function):
                     fail(token, '该值不可调用')
                 if isinstance(function, FunctionReference):
@@ -872,13 +1089,7 @@ class Interpreter:
                 continue
             elif kind == 'import':
                 module, selected, alias = parts
-                try:
-                    if module not in self.modules:
-                        self.modules[module] = load_module(module)
-                    value = self.modules[module]
-                    env[alias] = self.member(value, selected, token) if selected else value
-                except (ImportError, RuntimeError) as error:
-                    fail(token, str(error))
+                self.import_module(module, selected, alias, env, token)
             elif kind == 'foreach':
                 variable, expression, loop_body = parts
                 values = self.evaluate(expression, env, owner)
@@ -945,18 +1156,19 @@ class Interpreter:
                         self.execute([step], env, owner)
 
 
-def run_source(source):
-    Interpreter(Parser(tokenize(source)).parse()).run()
+def run_source(source, filename='<source>'):
+    Interpreter(link_source(source, filename)).run()
 
 
 def main():
     parser = argparse.ArgumentParser(description='Frog 编程语言解释器（Python 3.9+）')
+    parser.add_argument('--version', action='version', version='Frog ' + VERSION)
     parser.add_argument('file', type=Path, help='要运行的 .frog 文件')
     parser.add_argument('--check', action='store_true', help='只检查语法，不执行')
     args = parser.parse_args()
     try:
         source = args.file.read_text(encoding='utf-8-sig')
-        program = Parser(tokenize(source)).parse()
+        program = link_source(source, args.file)
         if args.check:
             print('语法检查通过')
         else:

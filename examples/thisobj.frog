@@ -1,0 +1,24 @@
+classobj Frog {
+    deffunc init(thisobj, name) {
+        thisobj.name = name
+    }
+    deffunc greet(thisobj) {
+        output.print("Hello,", thisobj.name)
+    }
+}
+
+classobj App {
+    deffunc init(thisobj) {
+        thisobj.frog = Frog("Frog")
+    }
+    deffunc run(thisobj) {
+        thisobj.frog.greet()
+    }
+}
+
+File thisobj {
+    deffunc main() {
+        app = App()
+        app.run()
+    }
+}

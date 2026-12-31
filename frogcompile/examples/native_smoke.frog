@@ -1,0 +1,37 @@
+import json
+import time
+from pathlib import Path
+
+classobj Outer {
+    classobj Inner {
+        deffunc init(thisobj, value) { thisobj.value = value; }
+        deffunc add(thisobj, amount) { thisobj.value += amount; return thisobj.value; }
+    }
+}
+
+File native_smoke {
+    count = 0
+
+    deffunc sum(n, total) {
+        if(n==0) { return total; }
+        return sum(n-1, total+n)
+    }
+    deffunc bump() { global count; count++; }
+    deffunc main() {
+        item = Outer.Inner(value=7)
+        callback = item.add
+        output.print(callback(3), type(item)==Outer.Inner)
+        output.print(type(item).__qualname__)
+        bump()
+        bump()
+        output.print(count, sum(10000,0))
+        data = json.loads('{"name":"Frog","numbers":[1,2,3]}')
+        output.print(data["name"], data["numbers"][2])
+        path = Path("native-test.txt")
+        path.write_text("compiled frog")
+        output.print(path.read_text(), path.exists())
+        path.unlink()
+        output.print(time.time()>0)
+        frog.help("while")
+    }
+}

@@ -1,0 +1,5 @@
+File hello {
+    deffunc main() {
+        output.print("Hello from compiled Frog!")
+    }
+}

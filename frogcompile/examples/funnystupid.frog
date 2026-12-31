@@ -1,0 +1,49 @@
+File funnystupid {
+    classobj People {
+        classobj Stupidpeople {
+            deffunc init(thisobj, howstu, name, isstudent) {
+                thisobj.howstu = howstu
+                // Keep the name() method callable instead of hiding it with a field.
+                thisobj.person_name = name
+                thisobj.isstudent = isstudent
+            }
+
+            deffunc bemorestupid(thisobj, num) {
+                for(i in range(num)) {
+                    thisobj.howstu++
+                }
+                return thisobj.howstu
+            }
+
+            deffunc howstupid(thisobj) {
+                return thisobj.howstu
+            }
+
+            deffunc name(thisobj) {
+                return thisobj.person_name
+            }
+
+            deffunc notstu(thisobj) {
+                thisobj.isstudent = false
+            }
+
+            deffunc isstu(thisobj) {
+                thisobj.isstudent = true
+            }
+
+            deffunc isitstu(thisobj) {
+                return thisobj.isstudent
+            }
+        }
+    }
+
+    deffunc main() {
+        person = People.Stupidpeople(1, "Frog", true)
+        output.print(person.name(), person.howstupid(), person.isitstu())
+        output.print(person.bemorestupid(3))
+        person.notstu()
+        output.print(person.isitstu())
+        person.isstu()
+        output.print(person.isitstu())
+    }
+}

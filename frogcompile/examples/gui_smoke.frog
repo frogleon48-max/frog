@@ -1,0 +1,22 @@
+import gui
+
+File gui_smoke {
+    count = 0
+
+    deffunc clicked() { global count; count++; }
+
+    deffunc main() {
+        window = gui.Window("Frog Compile test", 300, 200)
+        label = gui.Label(window, "Compiled Frog", font="Helvetica 18")
+        label.pack(pady=10)
+        entry = gui.Entry(window)
+        entry.set("Frog")
+        entry.pack()
+        button = gui.Button(window, "+1", command=clicked)
+        button.pack()
+        button.invoke()
+        window.after(200, window.close)
+        window.mainloop()
+        output.print("native GUI OK", count)
+    }
+}

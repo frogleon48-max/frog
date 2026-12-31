@@ -23,14 +23,14 @@ class HelpTests(unittest.TestCase):
     def test_classes_instances_methods_and_nested_classes(self):
         definitions='''classobj Box {
             classobj Child {}
-            deffunc init(self,value) { self.value=value; }
-            deffunc get(self) { return self.value; }
+            deffunc init(thisobj,value) { thisobj.value=value; }
+            deffunc get(thisobj) { return thisobj.value; }
         }'''
         output=self.output('frog.help(Box); frog.help(Box(3)); frog.help(Box.get); frog.help("Box.get"); frog.help(Box.Child);',definitions)
         self.assertIn('Help on class Box:',output)
-        self.assertIn('init(self, value)',output)
+        self.assertIn('init(thisobj, value)',output)
         self.assertIn('Nested classes: Box.Child',output)
-        self.assertIn('Box.get(self)',output)
+        self.assertIn('Box.get(thisobj)',output)
         self.assertIn('Help on class Box.Child:',output)
 
     def test_imported_libraries_native_functions_and_builtins(self):

@@ -1,0 +1,23 @@
+import gui
+
+File likefrog {
+    deffunc c() {
+        out = entry.get() + "喜欢 Frog！"
+        gui.showinfo("提示", out)
+    }
+
+    deffunc main() {
+        global entry
+
+        win = gui.Window("我的 Frog 窗口", 480, 280)
+
+        entry = gui.Entry(win, width=30)
+        entry.set("输入你的名字")
+        entry.pack(pady=10)
+
+        button = gui.Button(win, "确认", command=c)
+        button.pack(pady=10)
+
+        win.mainloop()
+    }
+}

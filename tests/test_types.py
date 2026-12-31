@@ -40,7 +40,7 @@ class TypeTests(unittest.TestCase):
             output.print(type(a))
             output.print(T(9).value, type(a)(10).value)
         ''', '''
-            classobj Box { deffunc init(self,value) { self.value=value; } }
+            classobj Box { deffunc init(thisobj,value) { thisobj.value=value; } }
             classobj Other {}
         ''')
         self.assertEqual(result, "true true true true\nBox __main__ true\n<class '__main__.Box'>\n9 10\n")
@@ -59,7 +59,7 @@ class TypeTests(unittest.TestCase):
             box=Box()
             output.print(type(box.method).__name__, type(Box.method).__name__)
             output.print(type(len).__name__, type(output.print).__name__)
-        ''', 'classobj Box { deffunc method(self) {} }')
+        ''', 'classobj Box { deffunc method(thisobj) {} }')
         self.assertEqual(result, 'method function\nbuiltin_function_or_method builtin_function_or_method\n')
 
     def test_library_types(self):

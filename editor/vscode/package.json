@@ -2,7 +2,7 @@
   "name": "frog-language",
   "displayName": "Frog Language",
   "description": "Syntax highlighting and editing support for the Frog language.",
-  "version": "0.1.10",
+  "version": "2.0.0",
   "publisher": "frog-local",
   "engines": {
     "vscode": "^1.85.0"
@@ -38,9 +38,9 @@
     ],
     "themes": [
       {
-        "label": "Frog Dark",
+        "label": "Frog Green",
         "uiTheme": "vs-dark",
-        "path": "./themes/frog-dark.json"
+        "path": "./themes/frog-green.json"
       }
     ],
     "configurationDefaults": {

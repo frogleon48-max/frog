@@ -1,0 +1,13 @@
+Frog Compile 2 — source distribution
+
+Build requirements: Python with Tk support, Nuitka, and system C build tools.
+
+  python3 -m pip install -r requirements-build.txt
+  python3 install_local.py
+  frogc --version
+  frogc examples/v2_smoke.frog
+  ./examples/v2_smoke.frogout
+
+Windows: use python frogcompile.py in place of frogc; run .\examples\v2_smoke.frogout.
+Install the compiler on the target OS. Only generated executables bundle Python.
+See README.md and CHANGELOG.md; Chinese versions are also included.

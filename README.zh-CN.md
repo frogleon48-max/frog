@@ -1,5 +1,9 @@
 # Frog 语言
 
+当前版本 **2.0.0** · [更新日志与迁移说明](CHANGELOG.zh-CN.md)
+
+使用 `frog --version` 或 `frogc --version` 查看已安装版本。
+
 [English](README.md) | 简体中文
 
 ![Frog 图标](assets/frog.png)
@@ -90,7 +94,7 @@ ZIP 包含二进制程序、macOS 的 `frog.app`、图标、全部 `.frog` 示�
 
 ## 语法
 
-程序从 `Main.main()` 开始执行。类使用 `classobj`，函数使用 `deffunc`，代码块使用大括号。
+程序从与源码文件名同名的 File 中的 `main()` 开始执行，例如 `hello.frog` 对应 `File hello`。类使用 `classobj`，函数使用 `deffunc`，代码块使用大括号。
 语句用分号或换行结束，右大括号前的最后一个分号可省略。`for` 的三部分之间必须使用分号。
 
 ```text
@@ -117,7 +121,7 @@ classobj Main {
 - `while`、`if` 和 `for` 中的条件可以用逗号分隔，表示所有条件都满足，并从左到右短路求值。例如 `while(a<1000,b<1000)` 等同于 `while((a<1000) && (b<1000))`。函数调用中的逗号仍表示参数分隔。
 - 同类函数使用 `square(3)` 调用，其他类的函数使用 `Math.square(3)` 调用；支持递归。
 - `output.print(a, b)`：用空格分隔参数并换行；布尔值显示为 `true` / `false`，空值显示为 `null`。
-- `input.read()` 或 `input.read("提示：")`：读取一行字符串。
+- `input()` 或 `input("提示：")`：读取一行字符串；原来的 `input.read(...)` 继续支持。
 - `os.run("命令")`：需要先 `import os`；与 Python 的 `os.system` 一样，通过系统 shell 同步执行命令，直接显示输出并返回系统状态值。支持 shell 的管道、重定向等语法；工作目录与解释器启动时相同。macOS/Linux 返回编码后的等待状态（例如 `exit 7` 返回 `1792`），Windows 返回 shell 的状态值。
 - `int(x)`、`float(x)`、`str(x)`、`bool(x)`、`len(x)`：类型转换和字符串长度。
 - `type(x)`：返回类型对象，支持打印、比较和读取 `__name__`，见下文。
@@ -150,7 +154,7 @@ classobj Main {
 
 ## 内置帮助 frog.help
 
-`frog` 无需导入，在 `Main.main()` 或其他函数中使用：
+`frog` 无需导入，在 `main()` 或其他函数中使用：
 
 ```text
 frog.help()              // 帮助概览
@@ -228,26 +232,29 @@ classobj Main {
 }
 ```
 
-内层类同样支持 `init`、`self`、方法和属性。通过 `a.b()` 或外层实例的 `obj.b()` 创建，
+内层类同样支持 `init`、`thisobj`、方法和属性。通过 `a.b()` 或外层实例的 `obj.b()` 创建，
 不会自动绑定外层对象。类名也可以赋值给变量，例如 `B = a.b; item = B()`。
 在外层类及其内层类的方法中可以直接使用内层类名 `b()`；外部使用完整名称 `a.b()`。
 不同外层类可以各自定义同名内层类，但同一个类中的函数与内层类不能重名。
 `type(obj).__name__` 为 `b`，`type(obj).__qualname__` 为 `a.b`。示例见 `examples/nested_classes.frog`。
 
-### init 和 self
+### init 和 thisobj
+
+当前对象参数已从 `self` 改为 `thisobj`。旧 Frog 源码需要改名，已有的 `.frogout` 需要重新编译。`self` 现在只是普通参数，不再自动绑定实例。示例见 `examples/thisobj.frog`。
+
 
 `init` 对应 Python 的 `__init__`，创建对象时自动调用一次。
-实例方法的第一个参数写 `self`，通过对象调用时会自动传入该对象，无需手动传入。
+实例方法的第一个参数写 `thisobj`，通过对象调用时会自动传入该对象，无需手动传入。
 
 ```text
 classobj Person {
-    deffunc init(self, name) {
-        self.name = name
-        self.age = 0
+    deffunc init(thisobj, name) {
+        thisobj.name = name
+        thisobj.age = 0
     }
-    deffunc birthday(self) {
-        self.age++
-        output.print(self.name, self.age)
+    deffunc birthday(thisobj) {
+        thisobj.age++
+        output.print(thisobj.name, thisobj.age)
     }
 }
 
@@ -261,14 +268,14 @@ classobj Main {
 }
 ```
 
-输出 `小明 1` 和 `小红 2`。每个对象保存独立属性，支持 `self.x`、`obj.x`、
-`self.x += 1`、`self.x++`、嵌套对象属性，以及 `self.other_method()`。
+输出 `小明 1` 和 `小红 2`。每个对象保存独立属性，支持 `thisobj.x`、`obj.x`、
+`thisobj.x += 1`、`thisobj.x++`、嵌套对象属性，以及 `thisobj.other_method()`。
 `init` 可以用 `return` 或 `return null` 提前结束，不能返回其他值。
 构造函数和普通 Frog 函数均支持关键字参数，例如 `Person(name="小明")`。
 
 方法可以保存为回调，例如 `callback = person.birthday` 后执行 `callback()`；
-GUI 中可以写 `command=self.clicked`。通过类显式调用时可写 `Person.birthday(person)`。
-不带首参数 `self` 的旧方法保留原有调用方式；入口也支持 `main(self)`，
+GUI 中可以写 `command=thisobj.clicked`。通过类显式调用时可写 `Person.birthday(person)`。
+不带首参数 `thisobj` 的旧方法保留原有调用方式；旧的 classobj Main 入口也支持 `main(thisobj)`，
 此时会先创建 `Main` 对象并调用它的无参构造函数。
 
 运行示例：`python3 frog.py examples/objects.frog`；
@@ -276,6 +283,23 @@ GUI 计数器：`python3 frog.py examples/gui_self.frog`。
 
 当前版本暂不支持继承和数组字面量。
 解释器按上述语法自行解析、执行，不使用 Python 的 `eval` 或 `exec`。
+
+## 用户输入 input
+
+`input()` 无需导入，可以传入提示文字，提示中支持 `\n` 换行：
+
+```text
+classobj Main {
+    deffunc main() {
+        i = input("输入：\n")
+        output.print("你好，" + i)
+    }
+}
+```
+
+返回值是去掉末尾换行的字符串。需要整数时可写 `int(input(...))`。
+输入空行会返回空字符串；输入流结束时会报告 Frog 错误。
+原来的 `input.read(...)` 也继续支持。示例见 `examples/input.frog`。
 
 ## 导入库
 
@@ -419,10 +443,11 @@ python3 scripts/build_release.py
 
 ## VS Code 语法高亮
 
-安装 `releases/frog-language-0.1.10.vsix`：在 VS Code 扩展面板的 `…` 菜单选择
+安装 `releases/frog-language-2.0.0.vsix`：在 VS Code 扩展面板的 `…` 菜单选择
 **从 VSIX 安装...**。重新打开 `.frog` 文件即可自动识别 Frog 语言。
+Frog Green 使用深绿背景 `#10231A` 和浅绿文字 `#D8ECDD`。
 `if`、`while`、`import`、`from` 和 `as` 使用 `#C586C0`；`deffunc`、`classobj`、`return` 等其他关键字使用 `#FF7C72`。
-在其他项目中可以选择扩展提供的 **Frog Dark** 颜色主题。
+在其他项目中可以选择扩展提供的 **Frog Green** 颜色主题。
 字符串、注释、数字、函数名和类名也有对应高亮，并支持括号补全和注释快捷键。
 
 扩展安装包可单独分享给 Windows、macOS 和 Linux 的 VS Code 用户，
@@ -440,3 +465,62 @@ macOS 发布 ZIP 中包含 `frog.app`，拖到“应用程序”即可安装。�
 首次运行需要允许 Frog 控制终端。Finder 中可通过文件“显示简介 → 打开方式 → Frog → 全部更改”设置默认应用和图标。
 
 图标构建依赖 Pillow：`python3 -m pip install Pillow`；重新生成全部发布文件：`python3 scripts/build_release.py`。用户运行发布包无需安装 Pillow 或 Python。
+
+## File 模块与源码导入
+
+入口 File 必须与源码文件名相同（不含 `.frog`，区分大小写）：
+`hello.frog` 运行 `File hello { deffunc main() { ... } }`。
+一个源码有多个 File 时，只调用同名 File 的 `main()`；名称不符时不会退回 `File main`。
+导入其他源码不会自动调用它的 `main()`。没有 File 块的旧源码仍支持 `classobj Main` 入口。
+一个 `.frog` 文件可以定义多个 `File`，其中可写函数、`classobj`、导入和初始化语句。
+每个 File 拥有独立的全局变量，`global` 修改当前 File 的变量。
+
+保存为 `module_main.frog`：
+
+```frog
+import modules
+File module_main {
+    deffunc main() {
+        output.print(modules.add(2, 3))
+        item = modules.Item("Frog")
+        output.print(item.get())
+    }
+}
+```
+
+完整例子见 `examples/modules.frog` 和 `examples/module_main.frog`。
+`import modules` 优先导入已声明的 `File modules`，否则加载导入语句所在源码旁的
+`modules.frog`。还支持 `import "lib/tools.frog" as tools`、
+`imports "lib/tools.frog" as tools` 和 `from modules import add as plus`。
+内置库仍然使用原来的 import。
+源码中有与文件名同名的 File 时，导入直接取得该 File；否则导入的命名空间包含其中
+各个 File 和顶层类。例如 bundle.frog 包含 File math，可通过 bundle.math.add() 调用。
+每个 File 只初始化一次。循环导入允许引用已声明的函数和类，但不能提前读取尚未初始化的变量。
+所有被加载源码的 File 名和类的完整名称必须唯一。导入在运行前解析，函数内的导入也会预先查找依赖。
+编译版会将依赖一起编入可执行文件，运行时不需要原来的 `.frog` 源码。
+
+`json`、`gui` 等内置库名在普通 import 中仍表示内置库，
+因此 `json.frog` 中的 `File json` 也能正常 `import json`。
+导入与内置库重名的本地源码时，请使用明确路径，例如 `import "json.frog" as custom`。
+
+## range 循环（Version 2）
+
+无需导入。保存为 `count.frog`：
+
+```frog
+File count {
+    deffunc main() {
+        for(i in range(1, 6)) {
+            output.print(i)
+        }
+        for(i in range(5, 0, -2)) {
+            output.print(i)
+        }
+    }
+}
+```
+
+支持 `range(stop)`、`range(start, stop)`、`range(start, stop, step)`，
+与 Python 的整数序列规则相同：不包含结束值，步长不能为 0，支持负步长。
+range 惰性生成数值，不会为大序列提前创建列表。支持 len 和索引。
+用 `frog.help(range)` 查看帮助，`frog.version` 查看语言版本。

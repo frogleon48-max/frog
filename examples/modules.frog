@@ -1,0 +1,20 @@
+File modules {
+    deffunc add(a, b) {
+        return a + b
+    }
+
+    classobj Item {
+        deffunc init(thisobj, value) {
+            thisobj.value = value
+        }
+        deffunc get(thisobj) {
+            return thisobj.value
+        }
+    }
+}
+
+File greetings {
+    deffunc hello() {
+        output.print("Hello, Frog!")
+    }
+}

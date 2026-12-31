@@ -1,1 +1,1 @@
-classobj a{classobj b{}}classobj Main{deffunc main(){}}
+classobj a{classobj b{}}File twoclass{deffunc main(){}}

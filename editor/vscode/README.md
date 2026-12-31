@@ -4,21 +4,22 @@ English | [简体中文](README.zh-CN.md)
 
 Syntax highlighting, bracket completion, comment shortcuts, and indentation support for `.frog` files.
 
-Install `frog-language-0.1.10.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
+Install `frog-language-2.0.0.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
 
-`if`, `while`, `import`, `from`, and `as` use `#C586C0`. Other keywords, including `classobj` and `deffunc`, use `#FF7C72`.
+**Frog Green** combines a deep green background (`#10231A`) with soft light green text (`#D8ECDD`). Keywords use `#FF7C72`; control flow and imports use `#C586C0`. Strings, functions, classes, comments, tabs, the sidebar, and the terminal use complementary greens.
 
-In other projects, select the included **Frog Dark** theme or add these VS Code settings:
+Choose **Preferences → Color Theme → Frog Green**, or set:
 
 ```json
-"editor.tokenColorCustomizations": {
-    "textMateRules": [
-        { "scope": "keyword.control.frog", "settings": { "foreground": "#FF7C72" } },
-        { "scope": ["keyword.control.if.frog", "keyword.control.while.frog", "keyword.control.import.frog"], "settings": { "foreground": "#C586C0" } }
-    ]
-}
+"workbench.colorTheme": "Frog Green"
 ```
+
+Keywords retain the original red/purple colors. If theme colors do not appear, check user or workspace `editor.tokenColorCustomizations` for conflicting rules.
 
 Frog uses `deffunc` to define a function, corresponding to Python's `def`. The extension provides editor features; it is not required to run Frog programs.
 
 The extension and language file icons use the project's `frog.png` artwork. If your file icon theme overrides language-provided icons, configure that theme to use the Frog icon for `.frog` files.
+
+`File` blocks define modules containing functions and classes. `import` (or `imports`) can load another `.frog` source; `from ... import ... as ...` selects members.
+
+Version 2.0.0 supports filename-based File entries and highlights `range`.

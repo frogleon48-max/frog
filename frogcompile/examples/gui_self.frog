@@ -1,0 +1,28 @@
+import gui
+
+classobj App {
+    deffunc init(thisobj) {
+        thisobj.count = 0
+        thisobj.window = gui.Window("Frog 计数器", 360, 220)
+        thisobj.label = gui.Label(thisobj.window, "点击次数：0", font="Helvetica 20")
+        thisobj.label.pack(pady=20)
+        thisobj.button = gui.Button(thisobj.window, "加一", command=thisobj.clicked)
+        thisobj.button.pack()
+    }
+
+    deffunc clicked(thisobj) {
+        thisobj.count++
+        thisobj.label.set_text("点击次数：" + str(thisobj.count))
+    }
+
+    deffunc run(thisobj) {
+        thisobj.window.mainloop()
+    }
+}
+
+File gui_self {
+    deffunc main() {
+        app = App()
+        app.run()
+    }
+}

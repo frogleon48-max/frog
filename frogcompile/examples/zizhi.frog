@@ -1,0 +1,5 @@
+File zizhi{
+    deffunc main(){
+        main()
+    }
+}

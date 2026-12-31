@@ -79,8 +79,8 @@ class LibraryTests(unittest.TestCase):
         source = '''
             import gui
             classobj Handler {
-                deffunc init(self) { self.count=0; }
-                deffunc clicked(self) { self.count++; output.print("clicked"); }
+                deffunc init(thisobj) { thisobj.count=0; }
+                deffunc clicked(thisobj) { thisobj.count++; output.print("clicked"); }
             }
             classobj Main {
                 deffunc main() {

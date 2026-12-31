@@ -1,0 +1,14 @@
+classobj Frog{
+    deffunc sleep(thisobj){
+        output.print("slepping ")
+    }
+    deffunc init(thisobj){}
+}
+
+File class{
+    deffunc main(){
+        f=Frog()
+        f.sleep()
+    }
+}
+

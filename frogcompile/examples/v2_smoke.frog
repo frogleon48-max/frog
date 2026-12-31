@@ -1,0 +1,34 @@
+import modules
+
+File v2_smoke {
+    total = 0
+
+    classobj Box {
+        deffunc init(thisobj, value) {
+            thisobj.value = value
+        }
+        deffunc next(thisobj) {
+            thisobj.value++
+            return thisobj.value
+        }
+    }
+
+    deffunc add(amount) {
+        global total
+        total += amount
+    }
+
+    deffunc main() {
+        output.print("Frog", frog.version)
+        output.print(modules.add(2, 3))
+        for(i in range(1, 6)) {
+            add(i)
+        }
+        output.print(total)
+        box = Box(total)
+        output.print(box.next(), type(box) == Box)
+        for(i in range(3, 0, -1)) {
+            output.print(i)
+        }
+    }
+}

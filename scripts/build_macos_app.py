@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = next(line.split('=', 1)[1].strip().strip("'\"") for line in
+               (ROOT / 'frog_help.py').read_text().splitlines() if line.startswith('VERSION ='))
 
 SOURCE = '''on run
     try
@@ -51,7 +53,7 @@ def main():
         info = plistlib.loads(info_path.read_bytes())
         info.update(CFBundleIdentifier='org.frog-lang.Frog', CFBundleName='frog',
                     CFBundleDisplayName='frog', CFBundleIconFile='frog.icns',
-                    CFBundleShortVersionString='0.1.0', CFBundleVersion='1',
+                    CFBundleShortVersionString=VERSION, CFBundleVersion=VERSION,
                     NSAppleEventsUsageDescription='在终端中运行所选的 Frog 程序。')
         info['CFBundleDocumentTypes'] = [{
             'CFBundleTypeName': 'Frog source', 'CFBundleTypeRole': 'Viewer',

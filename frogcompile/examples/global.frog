@@ -1,0 +1,14 @@
+File global {
+    count = 0
+
+    deffunc add() {
+        global count
+        count++
+    }
+
+    deffunc main() {
+        add()
+        add()
+        output.print(count)
+    }
+}

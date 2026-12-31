@@ -1,6 +1,8 @@
 """Build the interpreter, VS Code extension, and user download ZIP."""
 
 import json
+import platform
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -8,7 +10,9 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCAL_DRAFTS = {'examples/new.frog', 'examples/funnystupid.frog'}
+LOCAL_DRAFTS = {'examples/new.frog'}
+VERSION = next(line.split('=', 1)[1].strip().strip("'\"") for line in
+               (ROOT / 'frog_help.py').read_text().splitlines() if line.startswith('VERSION ='))
 
 
 def public_file(path):
@@ -23,6 +27,7 @@ def public_file(path):
 
 
 def main():
+    subprocess.run([sys.executable, str(ROOT / 'scripts/validate_release.py')], cwd=ROOT, check=True)
     subprocess.run([sys.executable, str(ROOT / 'scripts/build_icons.py')], check=True)
     subprocess.run([
         sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile',
@@ -39,8 +44,9 @@ def main():
     extension = ROOT / 'releases' / f"{metadata['name']}-{metadata['version']}.vsix"
     binary = ROOT / 'dist' / ('frog.exe' if sys.platform == 'win32' else 'frog')
     output = ROOT / 'releases/frog.zip'
+    pending = output.with_suffix('.zip.pending')
     # A fresh ZIP prevents previous extension versions from accumulating.
-    with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(pending, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.write(binary, binary.name)
         archive.write(ROOT / 'frog.png', 'frog.png')
         for path in sorted((ROOT / 'assets').glob('frog.*')):
@@ -52,25 +58,36 @@ def main():
         archive.write(extension, extension.name)
         archive.write(ROOT / 'README.md', 'README.md')
         archive.write(ROOT / 'README.zh-CN.md', 'README.zh-CN.md')
+        for name in ('CHANGELOG.md', 'CHANGELOG.zh-CN.md'):
+            archive.write(ROOT / name, name)
         archive.write(ROOT / 'LICENSE', 'LICENSE')
         archive.write(ROOT / 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md')
         for path in sorted((ROOT / 'third_party').glob('*.txt')):
             archive.write(path, path.relative_to(ROOT).as_posix())
         archive.write(ROOT / '.vscode/settings.json', '.vscode/settings.json')
         archive.write(ROOT / 'examples/shili.frog', 'shili.frog')
-        for path in sorted((ROOT / 'examples').rglob('*.frog')):
-            if public_file(path):
+        for path in sorted((ROOT / 'examples').rglob('*')):
+            if public_file(path) and path.suffix in ('.frog', '.md'):
                 archive.write(path, path.relative_to(ROOT).as_posix())
         # Keep a complete, rebuildable source tree alongside the ready-to-run files.
         sources = [ROOT / name for name in
-                   ('frog.py', 'frog_stdlib.py', 'frog_help.py', 'frog.png', 'README.md', 'README.zh-CN.md',
+                   ('frog.py', 'frog_stdlib.py', 'frog_help.py', 'frog.png', 'README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'CHANGELOG.zh-CN.md',
                     '.gitignore', 'requirements-build.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md')]
         for name in ('scripts', 'tests', 'editor', 'assets', 'examples', '.vscode', 'third_party'):
             sources.extend(path for path in (ROOT / name).rglob('*')
                            if public_file(path))
         for path in sorted(sources):
             archive.write(path, 'source/' + path.relative_to(ROOT).as_posix())
-        archive.writestr('START_HERE.txt', '''Frog 使用方法
+        archive.writestr('START_HERE.txt', '''Frog Version 2 — Quick start / 使用方法
+
+macOS / Linux:
+  ./frog --version
+  ./frog examples/v2_smoke.frog
+
+The entry File must match the source filename: hello.frog uses File hello.
+See CHANGELOG.md for migration notes and the supported platform.
+
+Frog 使用方法
 
 先解压整个 ZIP，在解压后的目录中打开终端。
 
@@ -96,6 +113,15 @@ source/ 包含解释器、内置库、示例、测试、图标和构建脚本的
   python3 -m pip install -r requirements-build.txt
   python3 scripts/build_release.py
 ''')
+    with zipfile.ZipFile(pending) as archive:
+        bad = archive.testzip()
+        if bad:
+            raise RuntimeError(f'ZIP integrity check failed: {bad}')
+    pending.replace(output)
+    system = 'macos' if sys.platform == 'darwin' else platform.system().lower()
+    versioned = output.with_name(f'frog-v{VERSION}-{system}-{platform.machine().lower()}.zip')
+    shutil.copy2(output, versioned)
+    print(f'Versioned download: {versioned}')
     print(f'独立二进制：{binary}')
     print(f'发布包：{output}')
 

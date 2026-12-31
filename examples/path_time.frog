@@ -1,7 +1,7 @@
 import time as clock
 from pathlib import Path
 
-classobj Main {
+File path_time {
     deffunc main() {
         folder = Path("frog_demo")
         folder.mkdir(parents=true, exist_ok=true)

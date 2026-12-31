@@ -1,10 +1,10 @@
 classobj Person {
-    deffunc init(self, name) {
-        self.name = name
+    deffunc init(thisobj, name) {
+        thisobj.name = name
     }
 }
 
-classobj Main {
+File types {
     deffunc main() {
         output.print(type(123))
         output.print(type(3.14))

@@ -1,0 +1,9 @@
+File benchmark {
+    deffunc main() {
+        total = 0
+        for(i=0; i<100000; i++) {
+            total += i
+        }
+        output.print(total)
+    }
+}

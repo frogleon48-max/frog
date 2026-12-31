@@ -1,0 +1,6 @@
+File type{
+    deffunc main(){
+        a=1
+        output.print(type(a))
+    }
+}

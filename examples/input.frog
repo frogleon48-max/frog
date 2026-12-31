@@ -1,0 +1,6 @@
+File input {
+    deffunc main() {
+        i = input("输入：\n")
+        output.print("你好，" + i)
+    }
+}

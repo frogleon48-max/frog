@@ -1,6 +1,6 @@
 import json
 
-classobj Main {
+File json {
     deffunc main() {
         data = json.loads('{"name":"Frog","numbers":[1,2,3],"ready":true}')
         output.print(data["name"], data["ready"])

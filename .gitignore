@@ -6,7 +6,6 @@ __pycache__/
 /releases/
 /frog_demo/
 /examples/new.frog
-/examples/funnystupid.frog
 .env
 .env.*
 .venv/
@@ -28,3 +27,6 @@ secrets.txt
 *.log
 .coverage
 .pytest_cache/
+
+# Local archival copy, excluded from Version 2 publication.
+/not_git_frog/

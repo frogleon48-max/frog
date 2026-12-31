@@ -2,7 +2,7 @@ import gui
 import time
 from pathlib import Path
 
-classobj Main {
+File gui {
     deffunc clicked() {
         gui.showinfo("Frog", "按钮被点击了！现在是 " + time.strftime("%H:%M:%S"))
     }

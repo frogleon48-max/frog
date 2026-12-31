@@ -1,5 +1,9 @@
 # Frog
 
+Version **2.0.0** · [Release notes and migration](CHANGELOG.md)
+
+Check the installed version with `frog --version` or `frogc --version`.
+
 English | [简体中文](README.zh-CN.md)
 
 ![Frog icon](assets/frog.png)
@@ -93,7 +97,7 @@ On macOS, the launcher uses a dedicated `frog.app` runtime so the Dock identifie
 
 ## Language basics
 
-Execution starts at `Main.main()`. Classes use `classobj`, functions use `deffunc`, and blocks use braces. Statements may end with a newline or a semicolon; the last semicolon before `}` is optional. The three parts of a C-style `for` loop must be separated by semicolons.
+For `hello.frog`, execution starts at `File hello` → `main()`. The File name must match the source filename. Classes use `classobj`, functions use `deffunc`, and blocks use braces. Statements may end with a newline or a semicolon; the last semicolon before `}` is optional. The three parts of a C-style `for` loop must be separated by semicolons.
 
 ```text
 classobj Main {
@@ -119,7 +123,7 @@ classobj Main {
 - Comma-separated conditions in `while`, `if`, and the condition part of `for` mean AND, with left-to-right short-circuiting. For example, `while(a<1000,b<1000)` is equivalent to `while((a<1000) && (b<1000))`. Commas in function calls still separate arguments.
 - Call a function in the same class with `square(3)`, or another class's function with `Math.square(3)`. Recursion is supported.
 - `output.print(a, b)` separates values with spaces and adds a newline. Boolean values display as `true` and `false`; null displays as `null`.
-- `input.read()` or `input.read("Prompt: ")` reads one line of input as a string.
+- `input()` or `input("Prompt: ")` reads one line as a string; `input.read(...)` remains supported.
 - `int(x)`, `float(x)`, `str(x)`, `bool(x)`, and `len(x)` provide conversions and length queries for supported values.
 - `type(x)` returns a type object that can be printed, compared, and inspected.
 - Comments use `// comment`, `# comment`, or `/* block comment */`.
@@ -150,7 +154,7 @@ classobj Main {
 
 ## Built-in help
 
-`frog` is available without importing. Use these calls inside `Main.main()` or another function:
+`frog` is available without importing. Use these calls inside `main()` or another function:
 
 ```text
 frog.help()              // Overview
@@ -223,25 +227,28 @@ classobj Main {
 }
 ```
 
-Inner classes support `init`, `self`, fields, and methods. Construct one with `a.b()` or through an outer instance with `outer.b()`. An outer instance is not automatically passed to the inner class. Aliases also work: `B = a.b; item = B()`.
+Inner classes support `init`, `thisobj`, fields, and methods. Construct one with `a.b()` or through an outer instance with `outer.b()`. An outer instance is not automatically passed to the inner class. Aliases also work: `B = a.b; item = B()`.
 
 Methods in the enclosing class or its nested classes can refer to the inner class directly as `b()`. Outside that scope, use `a.b()`. Different outer classes may each contain a class named `b`, but a nested class and a method cannot share a name within the same class.
 
 For an `a.b` instance, `type(obj).__name__` is `b` and `type(obj).__qualname__` is `a.b`. See [examples/nested_classes.frog](examples/nested_classes.frog).
 
-### init and self
+### init and thisobj
 
-`init` is Frog's equivalent of Python's `__init__` and runs once during construction. If a method's first parameter is `self`, calls through an instance automatically supply that instance.
+The receiver parameter is now named `thisobj`, replacing the former `self`. Update existing Frog source and recompile existing `.frogout` files. `self` is an ordinary parameter and is no longer auto-bound. See [examples/thisobj.frog](examples/thisobj.frog).
+
+
+`init` is Frog's equivalent of Python's `__init__` and runs once during construction. If a method's first parameter is `thisobj`, calls through an instance automatically supply that instance.
 
 ```text
 classobj Person {
-    deffunc init(self, name) {
-        self.name = name
-        self.age = 0
+    deffunc init(thisobj, name) {
+        thisobj.name = name
+        thisobj.age = 0
     }
-    deffunc birthday(self) {
-        self.age++
-        output.print(self.name, self.age)
+    deffunc birthday(thisobj) {
+        thisobj.age++
+        output.print(thisobj.name, thisobj.age)
     }
 }
 
@@ -255,15 +262,32 @@ classobj Main {
 }
 ```
 
-This prints `Alex 1` and `Sam 2`. Each instance has independent fields. Supported operations include `self.x`, `obj.x`, `self.x += 1`, `self.x++`, nested field access, and `self.other_method()`.
+This prints `Alex 1` and `Sam 2`. Each instance has independent fields. Supported operations include `thisobj.x`, `obj.x`, `thisobj.x += 1`, `thisobj.x++`, nested field access, and `thisobj.other_method()`.
 
 `init` may finish early with `return` or `return null`, but cannot return another value. Constructors and ordinary Frog functions support keyword arguments, such as `Person(name="Alex")`.
 
-Bound methods can be saved as callbacks: `callback = person.birthday; callback()`. GUI callbacks may use `command=self.clicked`. An explicit call through the class can supply the instance: `Person.birthday(person)`.
+Bound methods can be saved as callbacks: `callback = person.birthday; callback()`. GUI callbacks may use `command=thisobj.clicked`. An explicit call through the class can supply the instance: `Person.birthday(person)`.
 
-Methods without a first parameter named `self` retain their original calling behavior. The entry point also supports `main(self)`: Frog creates a `Main` instance and calls its no-argument initializer first.
+Methods without a first parameter named `thisobj` retain their original calling behavior. The legacy classobj Main entry also supports `main(thisobj)`: Frog creates a `Main` instance and calls its no-argument initializer first.
 
 See [examples/objects.frog](examples/objects.frog) and [examples/gui_self.frog](examples/gui_self.frog).
+
+## User input
+
+`input()` is available without importing. Pass an optional prompt, including `\n` for a newline:
+
+```text
+classobj Main {
+    deffunc main() {
+        i = input("Input: \n")
+        output.print("Hello, " + i)
+    }
+}
+```
+
+The result is a string with the trailing line ending removed. Use `int(input(...))`
+for integer input. Empty input returns an empty string; end-of-input reports a
+Frog error. `input.read(...)` remains available. See [examples/input.frog](examples/input.frog).
 
 ## Imports
 
@@ -397,14 +421,15 @@ A long `time.sleep` inside a callback blocks the interface. Use `window.after(10
 
 ## VS Code support
 
-Install `frog-language-0.1.10.vsix` from the release downloads or your local `releases/` directory. Open the extensions panel's `…` menu and choose **Install from VSIX...**. Reopen a `.frog` file; the language mode should be **Frog**.
+Install `frog-language-2.0.0.vsix` from the release downloads or your local `releases/` directory. Open the extensions panel's `…` menu and choose **Install from VSIX...**. Reopen a `.frog` file; the language mode should be **Frog**.
 
-The extension includes syntax highlighting, bracket completion, comment shortcuts, indentation, file icons, and the **Frog Dark** color theme.
+The extension includes syntax highlighting, bracket completion, comment shortcuts, indentation, file icons, and the **Frog Green** color theme.
 
+- Editor background: `#10231A`; main text: `#D8ECDD`.
 - `if`, `while`, `import`, `from`, and `as`: `#C586C0`.
 - Other keywords, including `deffunc`, `classobj`, and `return`: `#FF7C72`.
 
-Strings, comments, numbers, function names, and class names also have highlighting. Choose **Frog Dark** in other projects to use the supplied colors. The extension can be shared with VS Code users on Windows, macOS, and Linux. It is not required to execute Frog programs.
+Strings, comments, numbers, function names, and class names also have highlighting. Choose **Frog Green** in other projects to use the supplied colors. The extension can be shared with VS Code users on Windows, macOS, and Linux. It is not required to execute Frog programs.
 
 Rebuild the extension with `python3 editor/package_vscode.py`.
 
@@ -436,3 +461,66 @@ The ZIP contains the executable, app, icons, published examples, extension, both
 Binaries only support the operating system and processor architecture used to build them. The current release targets macOS Apple Silicon (ARM64). Build separately for other platforms. On Windows, a Windows-built executable is run with `.\frog.exe shili.frog`.
 
 For third-party license information, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## File modules and source imports
+
+Name the entry File after the source filename: `hello.frog` runs
+`File hello { deffunc main() { ... } }`. Matching is case-sensitive and excludes
+the `.frog` suffix. With multiple File blocks, only the matching block's `main()`
+is called; a mismatched `File main` is not a fallback. Imported files never have
+their `main()` called automatically. Sources without File blocks can still use
+the legacy `classobj Main` entry. One `.frog` source may declare multiple
+`File` blocks, each containing functions, classes, imports, and initialization
+statements. Each File has its own globals; `global` writes to that File.
+
+Save as `module_main.frog`:
+
+```frog
+import modules
+File module_main {
+    deffunc main() {
+        output.print(modules.add(2, 3))
+        item = modules.Item("Frog")
+        output.print(item.get())
+    }
+}
+```
+
+See `examples/modules.frog` and `examples/module_main.frog`.
+`import modules` uses an already declared `File modules`, or loads `modules.frog`
+relative to the importing source. `import "lib/tools.frog" as tools` and the
+compatibility spelling `imports "lib/tools.frog" as tools` also load source.
+`from modules import add as plus` selects a member. Built-in imports still work.
+When a source contains a File matching its filename, that File is exposed directly;
+otherwise its namespace exposes each declared File and top-level class.
+Imported File blocks initialize once, before use. Circular imports can reference
+already declared functions/classes, but must not read not-yet-initialized variables.
+File and qualified class names must be unique across linked sources. Dependencies
+are resolved before execution, including imports inside functions. Native builds
+include all imported sources; the resulting executable needs no `.frog` files.
+
+Built-in names such as `json` and `gui` keep their library meaning in bare
+imports, even in `json.frog` / `gui.frog`. To import a local source with a
+built-in name, use an explicit path, for example `import "json.frog" as custom`.
+
+## Range loops (Version 2)
+
+No import is required. Save this as `count.frog`:
+
+```frog
+File count {
+    deffunc main() {
+        for(i in range(1, 6)) {
+            output.print(i)
+        }
+        for(i in range(5, 0, -2)) {
+            output.print(i)
+        }
+    }
+}
+```
+
+`range(stop)`, `range(start, stop)`, and `range(start, stop, step)` follow Python's
+integer sequence rules: stop is excluded; step cannot be zero. Values are lazy,
+so a large range does not allocate a list. `len(range(5))` is 5; `range(5)[2]` is 2.
+Use `frog.help(range)` for help and `frog.version` for the language version.

@@ -22,15 +22,15 @@ class ObjectTests(unittest.TestCase):
 
     def test_initializer_runs_once_and_returns_instance(self):
         source = self.program('box=Box(7); output.print(box.value);', '''
-            deffunc init(self, value) {
+            deffunc init(thisobj, value) {
                 output.print("init")
-                self.value=value
+                thisobj.value=value
                 return
             }
         ''')
         self.assertEqual(self.output(source), 'init\n7\n')
 
-    def test_bound_method_alias_unbound_call_and_return_self(self):
+    def test_bound_method_alias_unbound_call_and_return_thisobj(self):
         source = self.program('''
             box=Box(2)
             callback=box.add
@@ -39,8 +39,8 @@ class ObjectTests(unittest.TestCase):
             box.add(amount=1).add(2)
             output.print(box.value, box==box.add(0))
         ''', '''
-            deffunc init(self, value) { self.value=value; }
-            deffunc add(self, amount) { self.value+=amount; return self; }
+            deffunc init(thisobj, value) { thisobj.value=value; }
+            deffunc add(thisobj, amount) { thisobj.value+=amount; return thisobj; }
         ''')
         self.assertEqual(self.output(source), '12 true\n')
 
@@ -52,8 +52,8 @@ class ObjectTests(unittest.TestCase):
             a.child._value++
             output.print(b.get(), a.get())
         ''', '''
-            deffunc init(self, value) { self._value=value; }
-            deffunc get(self) { return self._value; }
+            deffunc init(thisobj, value) { thisobj._value=value; }
+            deffunc get(thisobj) { return thisobj._value; }
         ''')
         self.assertEqual(self.output(source), '3 1\n')
 
@@ -64,8 +64,8 @@ class ObjectTests(unittest.TestCase):
             b.get().value+=5
             output.print(b.calls, b.child.value)
         ''', '''
-            deffunc init(self) { self.value=0; self.calls=0; }
-            deffunc get(self) { self.calls++; return self.child; }
+            deffunc init(thisobj) { thisobj.value=0; thisobj.calls=0; }
+            deffunc get(thisobj) { thisobj.calls++; return thisobj.child; }
         ''')
         self.assertEqual(self.output(source), '1 5\n')
 
@@ -75,28 +75,28 @@ class ObjectTests(unittest.TestCase):
             a=Alias(value=3)
             Box=Box(4)
             output.print(a.value, Box.value)
-        ''', 'deffunc init(self, value) { self.value=value; }')
+        ''', 'deffunc init(thisobj, value) { thisobj.value=value; }')
         self.assertEqual(self.output(source), '3 4\n')
 
-    def test_main_with_self_is_initialized(self):
+    def test_main_with_thisobj_is_initialized(self):
         source = '''
             classobj Main {
-                deffunc init(self) { self.value=42; }
-                deffunc main(self) { output.print(self.value); }
+                deffunc init(thisobj) { thisobj.value=42; }
+                deffunc main(thisobj) { output.print(thisobj.value); }
             }
         '''
         self.assertEqual(self.output(source), '42\n')
 
     def test_constructor_and_attribute_diagnostics(self):
         cases = [
-            ('b=Box();', 'deffunc init(self,x) {}', '需要 1 个参数'),
-            ('b=Box(1,x=2);', 'deffunc init(self,x) {}', '参数重复传入'),
-            ('b=Box(y=2);', 'deffunc init(self,x) {}', '没有参数'),
-            ('b=Box();', 'deffunc init(self) { return 1; }', '不能返回'),
+            ('b=Box();', 'deffunc init(thisobj,x) {}', '需要 1 个参数'),
+            ('b=Box(1,x=2);', 'deffunc init(thisobj,x) {}', '参数重复传入'),
+            ('b=Box(y=2);', 'deffunc init(thisobj,x) {}', '没有参数'),
+            ('b=Box();', 'deffunc init(thisobj) { return 1; }', '不能返回'),
             ('b=Box(); b.value++;', '', '未定义的属性'),
             ('b=Box(); output.print(b.value);', '', '未定义的函数或属性'),
             ('b=3; b.value=1;', '', '只能给 Frog 对象设置属性'),
-            ('output.print(self);', '', '未定义的变量：self'),
+            ('output.print(thisobj);', '', '未定义的变量：thisobj'),
         ]
         for body, methods, error in cases:
             with self.subTest(body=body, methods=methods):

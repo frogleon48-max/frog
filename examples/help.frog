@@ -1,4 +1,4 @@
-classobj Main {
+File help {
     deffunc main() {
         frog.help()
         frog.help("global")

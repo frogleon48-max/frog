@@ -1,0 +1,7 @@
+File help {
+    deffunc main() {
+        frog.help()
+        frog.help("global")
+        frog.help("json.load")
+    }
+}

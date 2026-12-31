@@ -1,0 +1,15 @@
+// Load modules.frog beside this source, including both File blocks.
+import modules
+// Import another File declared by modules.frog.
+import greetings
+from modules import add as plus
+
+File module_main {
+    deffunc main() {
+        output.print(modules.add(2, 3))
+        output.print(plus(4, 5))
+        item = modules.Item("Frog")
+        output.print(item.get())
+        greetings.hello()
+    }
+}

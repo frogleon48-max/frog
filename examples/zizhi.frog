@@ -1,4 +1,4 @@
-classobj Main{
+File zizhi{
     deffunc main(){
         main()
     }

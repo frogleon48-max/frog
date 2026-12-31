@@ -1,6 +1,6 @@
-count = 0
+File global {
+    count = 0
 
-classobj Main {
     deffunc add() {
         global count
         count++

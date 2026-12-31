@@ -7,7 +7,7 @@ classobj a{
     }
 }
 
-classobj Main{
+File shili{
     deffunc add(a,b){
         return a+b
     }

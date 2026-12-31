@@ -11,6 +11,8 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = next(line.split('=', 1)[1].strip().strip("'\"") for line in
+               (ROOT / 'frog_help.py').read_text().splitlines() if line.startswith('VERSION ='))
 
 
 def build_macos_runtime(interpreter, library):
@@ -30,7 +32,8 @@ def build_macos_runtime(interpreter, library):
         'CFBundleIdentifier': 'org.frog-lang.runtime',
         'CFBundleName': 'frog', 'CFBundleDisplayName': 'frog',
         'CFBundleExecutable': 'frog', 'CFBundlePackageType': 'APPL',
-        'CFBundleVersion': '1', 'CFBundleIconFile': 'frog.icns',
+        'CFBundleVersion': VERSION, 'CFBundleShortVersionString': VERSION,
+        'CFBundleIconFile': 'frog.icns',
         'NSHighResolutionCapable': True,
     }
     (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
