@@ -20,7 +20,7 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='frogc source ') as folder:
             source = Path(folder) / 'source folder' / 'hello.frog'
             source.parent.mkdir()
-            original = 'classobj Main { deffunc main() { output.print("hello"); } }'
+            original = 'File hello { deffunc main() { output.print("hello"); } }'
             source.write_text(original)
             calls = []
 
@@ -56,7 +56,7 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             source = folder / 'hello.frog'
-            source.write_text('classobj Main { deffunc main() {} }')
+            source.write_text('File hello { deffunc main() {} }')
             output = source.with_suffix('.frogout')
             output.write_text('previous working binary')
             workspace = folder / 'temporary-build'
@@ -79,7 +79,7 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             source = folder / 'hello.frog'
-            source.write_text('classobj Main { deffunc main() {} }')
+            source.write_text('File hello { deffunc main() {} }')
             custom_cache = folder / 'custom-cache'
             custom_cache.mkdir()
             (custom_cache / 'user-data').write_text('keep me')

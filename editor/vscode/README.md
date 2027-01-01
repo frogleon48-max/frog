@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Syntax highlighting, bracket completion, comment shortcuts, and indentation support for `.frog` files.
 
-Install `frog-language-2.0.0.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
+Install `frog-language-2.0.1.vsix` using **Install from VSIX...** in the extensions panel's `…` menu. Reopen a `.frog` file and make sure the language mode is **Frog**.
 
 **Frog Green** combines a deep green background (`#10231A`) with soft light green text (`#D8ECDD`). Keywords use `#FF7C72`; control flow and imports use `#C586C0`. Strings, functions, classes, comments, tabs, the sidebar, and the terminal use complementary greens.
 
@@ -22,4 +22,4 @@ The extension and language file icons use the project's `frog.png` artwork. If y
 
 `File` blocks define modules containing functions and classes. `import` (or `imports`) can load another `.frog` source; `from ... import ... as ...` selects members.
 
-Version 2.0.0 supports filename-based File entries and highlights `range`.
+Version 2.0.1 supports filename-based File entries and highlights `range`.

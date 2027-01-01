@@ -17,7 +17,7 @@ FILES = ('frogcompile.py', 'compiler.py', 'frog.py', 'frog_frontend.py',
 def source_files():
     for name in FILES:
         yield ROOT / name
-    for folder, suffixes in [('tests', {'.py'}), ('examples', {'.frog', '.md'}),
+    for folder, suffixes in [('tests', {'.py', '.md'}), ('examples', {'.frog', '.md'}),
                              ('assets', {'.png', '.ico', '.icns'}), ('third_party', {'.txt'})]:
         for path in sorted((ROOT / folder).rglob('*')):
             relative = path.relative_to(ROOT)

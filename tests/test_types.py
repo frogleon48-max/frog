@@ -11,7 +11,7 @@ class TypeTests(unittest.TestCase):
     def output(self, body, definitions=''):
         stream = io.StringIO()
         with contextlib.redirect_stdout(stream):
-            run_source('classobj Main { deffunc main() {' + body + '} }' + definitions)
+            run_source('File demo { deffunc main() {' + body + '} }' + definitions)
         return stream.getvalue()
 
     def test_basic_types_match_python(self):

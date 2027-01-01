@@ -1,3 +1,13 @@
+# Frog 2.0.1
+
+- Ordinary feature tests now use File entries, matching the Version 2 documentation.
+- CLI tests use a File name matching the actual `.frog` filename.
+- Legacy `classobj Main` entrance coverage is isolated in `tests/test_legacy_compat.py`.
+- Object and nested-class tests retain `classobj` for real classes.
+- Both editions include English and Chinese test guides; compiler source packages include them.
+- Language behavior and the original keyword colors remain unchanged.
+- Version commands and the VS Code package report 2.0.1.
+
 # Frog 2.0.0
 
 ## Highlights

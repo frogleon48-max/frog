@@ -1,6 +1,6 @@
 # Frog 语言
 
-当前版本 **2.0.0** · [更新日志与迁移说明](CHANGELOG.zh-CN.md)
+当前版本 **2.0.1** · [更新日志与迁移说明](CHANGELOG.zh-CN.md)
 
 使用 `frog --version` 或 `frogc --version` 查看已安装版本。
 
@@ -443,7 +443,7 @@ python3 scripts/build_release.py
 
 ## VS Code 语法高亮
 
-安装 `releases/frog-language-2.0.0.vsix`：在 VS Code 扩展面板的 `…` 菜单选择
+安装 `releases/frog-language-2.0.1.vsix`：在 VS Code 扩展面板的 `…` 菜单选择
 **从 VSIX 安装...**。重新打开 `.frog` 文件即可自动识别 Frog 语言。
 Frog Green 使用深绿背景 `#10231A` 和浅绿文字 `#D8ECDD`。
 `if`、`while`、`import`、`from` 和 `as` 使用 `#C586C0`；`deffunc`、`classobj`、`return` 等其他关键字使用 `#FF7C72`。

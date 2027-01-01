@@ -15,9 +15,9 @@ class CompilerTests(unittest.TestCase):
     def test_generated_program_runs_without_compiler_or_source(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            generated = prepare_generated('''classobj Main {
+            generated = prepare_generated('''File missing_original {
                 deffunc main() { for(i=0;i<3;i++) { output.print(i); } }
-            }''', 'missing-original.frog', folder / 'program.py')
+            }''', 'missing_original.frog', folder / 'program.py')
             self.assertFalse((folder / 'compiler.py').exists())
             self.assertFalse((folder / 'frog_frontend.py').exists())
             result = subprocess.run([sys.executable, str(generated)], cwd=folder,
@@ -34,7 +34,7 @@ class CompilerTests(unittest.TestCase):
     def test_compiler_instances_can_be_reused(self):
         compiler = Compiler()
         for number in (11, 22):
-            source = 'classobj Main { deffunc main() { output.print(' + str(number) + '); } }'
+            source = 'File demo { deffunc main() { output.print(' + str(number) + '); } }'
             generated = compiler.compile(source)
             namespace = {'__name__': '_test_'}
             stream = io.StringIO()
@@ -44,7 +44,7 @@ class CompilerTests(unittest.TestCase):
             self.assertEqual(stream.getvalue(), str(number) + '\n')
 
     def test_for_continue_runs_step_and_nested_break_is_local(self):
-        source = '''classobj Main { deffunc main() {
+        source = '''File demo { deffunc main() {
             total=0
             for(i=0;i<6;i++) {
                 if(i==2) { continue; }
@@ -62,7 +62,7 @@ class CompilerTests(unittest.TestCase):
 
     def test_diagnostic_keeps_original_frog_line(self):
         with tempfile.TemporaryDirectory() as folder:
-            generated = prepare_generated('classobj Main {\n deffunc main() {\n output.print(1/0)\n }\n}',
+            generated = prepare_generated('File original {\n deffunc main() {\n output.print(1/0)\n }\n}',
                                           'original.frog', Path(folder) / 'program.py')
             result = subprocess.run([sys.executable, str(generated)], cwd=folder,
                                     capture_output=True, text=True, timeout=10)

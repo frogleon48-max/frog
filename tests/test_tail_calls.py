@@ -20,7 +20,7 @@ class TailCallTests(unittest.TestCase):
 
     def test_deep_tail_return(self):
         source = '''
-            classobj Main {
+            File demo {
                 deffunc total(n, result) {
                     if(n==0) { return result; }
                     return total(n-1, result+n);
@@ -32,7 +32,7 @@ class TailCallTests(unittest.TestCase):
 
     def test_thisobj_main_repeats_with_independent_local_frames(self):
         source = '''
-            classobj Main {
+            classobj Repeater {
                 deffunc init(thisobj) { thisobj.count=0; }
                 deffunc main(thisobj) {
                     local=1
@@ -41,12 +41,13 @@ class TailCallTests(unittest.TestCase):
                     else { output.print(thisobj.count); }
                 }
             }
+            File demo { deffunc main() { repeater=Repeater(); repeater.main(); } }
         '''
         self.assertEqual(self.output(source), '10000\n')
 
     def test_mutual_tail_recursion(self):
         source = '''
-            classobj Main {
+            File demo {
                 deffunc even(n) {
                     if(n==0) { return true; }
                     return odd(n-1);
@@ -62,7 +63,7 @@ class TailCallTests(unittest.TestCase):
 
     def test_implicit_null_is_preserved_through_tail_calls(self):
         source = '''
-            classobj Main {
+            File demo {
                 deffunc number() { return 42; }
                 deffunc implicit() { number(); }
                 deffunc explicit() { return implicit(); }
@@ -73,7 +74,7 @@ class TailCallTests(unittest.TestCase):
 
     def test_return_inside_loop_preserves_value_and_keyword_arguments(self):
         source = '''
-            classobj Main {
+            File demo {
                 deffunc step(n) {
                     while(true) {
                         if(n==0) { return 7; }
@@ -89,7 +90,7 @@ class TailCallTests(unittest.TestCase):
     def test_unbounded_main_keeps_running_until_ctrl_c(self):
         with tempfile.TemporaryDirectory() as folder:
             script = Path(folder, 'forever.frog')
-            script.write_text('classobj Main { deffunc main() { output.print("tick"); main(); } }')
+            script.write_text('File forever { deffunc main() { output.print("tick"); main(); } }')
             output = Path(folder, 'output.txt')
             with output.open('w') as stream:
                 process = subprocess.Popen(

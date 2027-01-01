@@ -18,7 +18,7 @@ class FrogTests(unittest.TestCase):
         return output.getvalue()
 
     def program(self, body, methods=''):
-        return 'classobj Main { deffunc main() {\n' + body + '\n} ' + methods + ' }'
+        return 'File demo { deffunc main() {\n' + body + '\n} ' + methods + ' }'
 
     def test_original_example(self):
         source = (Path(__file__).resolve().parents[1] / 'examples' / 'shili.frog').read_text()
@@ -50,7 +50,7 @@ class FrogTests(unittest.TestCase):
     def test_non_tail_recursion_has_clear_diagnostic(self):
         with tempfile.TemporaryDirectory() as folder:
             script = Path(folder, 'recursion.frog')
-            script.write_text(self.program('main(); output.print("unreachable");'), encoding='utf-8')
+            script.write_text(self.program('main(); output.print("unreachable");').replace('File demo', 'File recursion', 1), encoding='utf-8')
             result = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve().parents[1] / 'frog.py'), str(script)],
                 capture_output=True, text=True, timeout=10,
@@ -99,7 +99,7 @@ class FrogTests(unittest.TestCase):
         ''')
         with tempfile.TemporaryDirectory() as folder:
             script = Path(folder, 'shell.frog')
-            script.write_text(source, encoding='utf-8')
+            script.write_text(source.replace('File demo', 'File shell', 1), encoding='utf-8')
             result = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve().parents[1] / 'frog.py'), str(script)],
                 cwd=folder, capture_output=True, text=True,

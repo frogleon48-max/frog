@@ -4,7 +4,7 @@
 
 为 `.frog` 文件提供语法高亮、括号补全、注释快捷键和缩进支持。
 
-安装 `frog-language-2.0.0.vsix`：在 VS Code 扩展面板右上角 `…` 选择
+安装 `frog-language-2.0.1.vsix`：在 VS Code 扩展面板右上角 `…` 选择
 **Install from VSIX... / 从 VSIX 安装...**，然后选择安装包。
 重新打开 `.frog` 文件，右下角的语言模式应为 **Frog**。
 
@@ -25,4 +25,4 @@ Frog 定义函数的关键字是 `deffunc`，对应 Python 的 `def`。
 
 `File` 定义可包含函数和类的模块；`import` 或 `imports` 可加载其他 `.frog` 源码，也支持 `from ... import ... as ...`。
 
-2.0.0 支持以文件名作为 File 入口，并为 `range` 添加高亮。
+2.0.1 支持以文件名作为 File 入口，并为 `range` 添加高亮。

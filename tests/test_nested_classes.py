@@ -24,7 +24,7 @@ class NestedClassTests(unittest.TestCase):
                     deffunc add(thisobj, amount) { thisobj.value+=amount; return thisobj.value; }
                 }
             }
-            classobj Main { deffunc main() {
+            File demo { deffunc main() {
                 x=a.b(value=3)
                 output.print(x.add(2))
                 Alias=a.b
@@ -38,7 +38,7 @@ class NestedClassTests(unittest.TestCase):
         self.assertEqual(self.output('''
             classobj a { classobj b { classobj c {} } }
             classobj other { classobj b {} }
-            classobj Main { deffunc main() {
+            File demo { deffunc main() {
                 x=a.b.c()
                 output.print(type(x)==a.b.c, type(a.b)==type, a.b!=other.b)
                 output.print(type(x).__name__, type(x).__qualname__, type(x).__module__)
@@ -57,7 +57,7 @@ class NestedClassTests(unittest.TestCase):
                 classobj c { deffunc make() { return b(); } }
                 deffunc make() { return b(); }
             }
-            classobj Main { deffunc main() {
+            File demo { deffunc main() {
                 output.print(a.make().value, a.c.make().value, a.b.loop(10000).value)
                 output.print(b.label())
             } }
@@ -65,7 +65,7 @@ class NestedClassTests(unittest.TestCase):
 
     def test_nested_classes_are_not_global_names(self):
         with self.assertRaisesRegex(FrogError, '未定义的变量：b'):
-            run_source('classobj a { classobj b {} } classobj Main { deffunc main() { b(); } }')
+            run_source('classobj a { classobj b {} } File demo { deffunc main() { b(); } }')
 
     def test_nested_class_diagnostics(self):
         for source, message in [

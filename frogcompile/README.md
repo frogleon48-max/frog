@@ -1,6 +1,6 @@
 # Frog Compile
 
-Version **2.0.0** · [Release notes and migration](CHANGELOG.md)
+Version **2.0.1** · [Release notes and migration](CHANGELOG.md)
 
 Check the installed version with `frog --version` or `frogc --version`.
 

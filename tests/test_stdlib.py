@@ -23,7 +23,7 @@ class LibraryTests(unittest.TestCase):
             output = self.output('''
                 import time as clock
                 from time import sleep as pause
-                classobj Main {
+                File demo {
                     deffunc main() {
                         pause(0.25)
                         output.print(clock.time()>0, clock.monotonic()>0)
@@ -37,7 +37,7 @@ class LibraryTests(unittest.TestCase):
     def test_json_text_and_nested_values(self):
         self.assertEqual(self.output('''
             import json as j
-            classobj Main {
+            File demo {
                 deffunc main() {
                     data=j.loads('{"name":"青蛙","items":[1,true,null,{"x":2.5}]}')
                     output.print(data["name"], data["items"][0], data["items"][1],
@@ -54,7 +54,7 @@ class LibraryTests(unittest.TestCase):
             source = '''
                 from json import load as read
                 from pathlib import Path
-                classobj Main {
+                File demo {
                     deffunc main() {
                         output.print(read("FILE")["name"])
                         output.print(read(Path("FILE"), encoding="utf-8")["name"])
@@ -65,7 +65,7 @@ class LibraryTests(unittest.TestCase):
 
     def test_import_inside_function(self):
         self.assertEqual(self.output('''
-            classobj Main {
+            File demo {
                 deffunc main() {
                     import pathlib as paths
                     output.print(paths.Path("hello.txt").stem)
@@ -82,7 +82,7 @@ class LibraryTests(unittest.TestCase):
                 deffunc init(thisobj) { thisobj.count=0; }
                 deffunc clicked(thisobj) { thisobj.count++; output.print("clicked"); }
             }
-            classobj Main {
+            File gui_test {
                 deffunc main() {
                     window=gui.Window("Frog test", 320, 200)
                     label=gui.Label(window, "test")
@@ -112,7 +112,7 @@ class LibraryTests(unittest.TestCase):
             self.assertEqual(result.stdout, '你好 Frog\nclicked\n1\nclosed\n')
 
     def test_string_values_are_not_parsed_as_operators(self):
-        self.assertEqual(self.output('classobj Main { deffunc main() { output.print("!", "(", "import"); } }'),
+        self.assertEqual(self.output('File demo { deffunc main() { output.print("!", "(", "import"); } }'),
                          '! ( import\n')
 
     def test_paths_keywords_chains_iteration_and_cleanup(self):
@@ -121,7 +121,7 @@ class LibraryTests(unittest.TestCase):
             root = Path(directory).as_posix()
             source = '''
                 from pathlib import Path
-                classobj Main {
+                File demo {
                     deffunc main() {
                         folder=Path("ROOT") / "sub" / "nested"
                         folder.mkdir(parents=true, exist_ok=true)
@@ -150,14 +150,14 @@ class LibraryTests(unittest.TestCase):
 
     def test_library_errors_have_locations(self):
         for source, message in [
-            ('import missing\nclassobj Main { deffunc main() {} }', '未知模块'),
-            ('classobj Main { deffunc main() { json.loads("null"); } }', '未定义的变量'),
-            ('import json\nclassobj Main { deffunc main() { json.loads("{"); } }', '运算失败'),
-            ('import json\nclassobj Main { deffunc main() { json.load("/missing/frog/json"); } }', '运算失败'),
-            ('from time import missing\nclassobj Main { deffunc main() {} }', '没有成员'),
-            ('classobj Main { deffunc main() { time.sleep(0); } }', '未定义的变量'),
-            ('import time\nclassobj Main { deffunc main() { time.sleep(-1); } }', '运算失败'),
-            ('from pathlib import Path\nclassobj Main { deffunc main() { Path("/missing/frog/file").read_text(); } }', '运算失败'),
+            ('import missing\nFile demo { deffunc main() {} }', '未知模块'),
+            ('File demo { deffunc main() { json.loads("null"); } }', '未定义的变量'),
+            ('import json\nFile demo { deffunc main() { json.loads("{"); } }', '运算失败'),
+            ('import json\nFile demo { deffunc main() { json.load("/missing/frog/json"); } }', '运算失败'),
+            ('from time import missing\nFile demo { deffunc main() {} }', '没有成员'),
+            ('File demo { deffunc main() { time.sleep(0); } }', '未定义的变量'),
+            ('import time\nFile demo { deffunc main() { time.sleep(-1); } }', '运算失败'),
+            ('from pathlib import Path\nFile demo { deffunc main() { Path("/missing/frog/file").read_text(); } }', '运算失败'),
         ]:
             with self.subTest(source=source):
                 with self.assertRaisesRegex(FrogError, message) as caught:
@@ -167,7 +167,7 @@ class LibraryTests(unittest.TestCase):
     def test_foreach_control_flow_and_function_reference(self):
         self.assertEqual(self.output('''
             import time
-            classobj Main {
+            File demo {
                 deffunc greet() { output.print("hello"); }
                 deffunc main() {
                     callback=greet

@@ -16,7 +16,7 @@ class GlobalTests(unittest.TestCase):
         self.assertEqual(self.output('''
             count=0
             classobj Other { deffunc add() { global count; count+=2; } }
-            classobj Main {
+            File demo {
                 deffunc read() { return count; }
                 deffunc main() {
                     output.print(count)
@@ -30,7 +30,7 @@ class GlobalTests(unittest.TestCase):
 
     def test_creating_globals_and_multiple_names(self):
         self.assertEqual(self.output('''
-            classobj Main {
+            File demo {
                 deffunc create() { global a,b; a=4; b=8; }
                 deffunc main() { create(); output.print(a,b); }
             }
@@ -39,18 +39,18 @@ class GlobalTests(unittest.TestCase):
     def test_assignment_is_local_without_global(self):
         self.assertEqual(self.output('''
             value=10
-            classobj Main {
+            File demo {
                 deffunc change() { value=99; output.print(value); }
                 deffunc main() { change(); output.print(value); }
             }
         '''), '99\n10\n')
         with self.assertRaisesRegex(FrogError, '赋值前'):
-            run_source('x=1\nclassobj Main { deffunc main() { output.print(x); x=2; } }')
+            run_source('x=1\nFile demo { deffunc main() { output.print(x); x=2; } }')
 
     def test_declaration_in_unexecuted_branch_is_function_wide(self):
         self.assertEqual(self.output('''
             count=0
-            classobj Main {
+            File demo {
                 deffunc change() { if(false) { global count; } count++; }
                 deffunc main() { change(); output.print(count); }
             }
@@ -58,7 +58,7 @@ class GlobalTests(unittest.TestCase):
 
     def test_global_loop_targets_and_imports(self):
         self.assertEqual(self.output('''
-            classobj Main {
+            File demo {
                 deffunc prepare() {
                     global i,letter,clock
                     import time as clock
@@ -72,7 +72,7 @@ class GlobalTests(unittest.TestCase):
     def test_live_global_after_nested_call_and_tail_recursion(self):
         self.assertEqual(self.output('''
             count=0
-            classobj Main {
+            File demo {
                 deffunc add(n) {
                     global count
                     if(n==0) { return; }
@@ -85,13 +85,13 @@ class GlobalTests(unittest.TestCase):
 
     def test_undefined_global_augmented_assignment(self):
         with self.assertRaisesRegex(FrogError, '未定义的变量：missing'):
-            run_source('classobj Main { deffunc main() { global missing; missing++; } }')
+            run_source('File demo { deffunc main() { global missing; missing++; } }')
 
     def test_module_control_flow_and_invalid_flow_statements(self):
         self.assertEqual(self.output('''
             count=0
             while(count<3) { count++; if(count==2) { break; } }
-            classobj Main { deffunc main() { output.print(count); } }
+            File demo { deffunc main() { output.print(count); } }
         '''), '2\n')
         for source in ('return 1', 'break', 'if(true) { continue; }', 'while(false) { return; }'):
             with self.subTest(source=source):
@@ -107,7 +107,7 @@ class GlobalTests(unittest.TestCase):
             ('import time as x; global x;', '', '声明前已赋值'),
             ('for(x in "a") {} global x;', '', '声明前已赋值'),
         ]:
-            source='classobj Main { deffunc unused('+params+') {'+body+'} deffunc main() {} }'
+            source='File demo { deffunc unused('+params+') {'+body+'} deffunc main() {} }'
             with self.subTest(body=body):
                 with self.assertRaisesRegex(FrogError, message) as caught:
                     Parser(tokenize(source)).parse()

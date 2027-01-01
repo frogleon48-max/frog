@@ -30,3 +30,5 @@ secrets.txt
 
 # Local archival copy, excluded from Version 2 publication.
 /not_git_frog/
+
+/frogcompile/releases/

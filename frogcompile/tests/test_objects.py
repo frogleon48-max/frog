@@ -14,7 +14,7 @@ class ObjectTests(unittest.TestCase):
         return stream.getvalue()
 
     def program(self, body, methods=''):
-        return 'classobj Main { deffunc main() {' + body + '} } classobj Box {' + methods + '}'
+        return 'File demo { deffunc main() {' + body + '} } classobj Box {' + methods + '}'
 
     def test_example_and_independent_fields(self):
         source = (Path(__file__).resolve().parents[1] / 'examples/objects.frog').read_text()
@@ -78,14 +78,6 @@ class ObjectTests(unittest.TestCase):
         ''', 'deffunc init(thisobj, value) { thisobj.value=value; }')
         self.assertEqual(self.output(source), '3 4\n')
 
-    def test_main_with_thisobj_is_initialized(self):
-        source = '''
-            classobj Main {
-                deffunc init(thisobj) { thisobj.value=42; }
-                deffunc main(thisobj) { output.print(thisobj.value); }
-            }
-        '''
-        self.assertEqual(self.output(source), '42\n')
 
     def test_constructor_and_attribute_diagnostics(self):
         cases = [

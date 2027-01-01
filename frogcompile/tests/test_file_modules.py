@@ -90,9 +90,6 @@ File app {deffunc main(){output.print(a.get(),again.get());}}
         with self.assertRaisesRegex(FrogError, '需要定义'):
             self.run_program('File app {}')
 
-    def test_legacy_entry_imports_file(self):
-        self.assertEqual(self.run_program('import util\nclassobj Main {deffunc main(){output.print(util.get());}}',
-           {'util.frog':'File util {deffunc get(){return 7;}}'}), '7\n')
 
     def test_entry_matches_source_filename(self):
         self.assertEqual(self.run_program('''File main {deffunc main(){output.print("wrong");}}

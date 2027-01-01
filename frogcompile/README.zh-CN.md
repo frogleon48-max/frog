@@ -1,6 +1,6 @@
 # Frog 编译版
 
-当前版本 **2.0.0** · [更新日志与迁移说明](CHANGELOG.zh-CN.md)
+当前版本 **2.0.1** · [更新日志与迁移说明](CHANGELOG.zh-CN.md)
 
 使用 `frog --version` 或 `frogc --version` 查看已安装版本。
 

@@ -1,6 +1,6 @@
 # Frog
 
-Version **2.0.0** · [Release notes and migration](CHANGELOG.md)
+Version **2.0.1** · [Release notes and migration](CHANGELOG.md)
 
 Check the installed version with `frog --version` or `frogc --version`.
 
@@ -421,7 +421,7 @@ A long `time.sleep` inside a callback blocks the interface. Use `window.after(10
 
 ## VS Code support
 
-Install `frog-language-2.0.0.vsix` from the release downloads or your local `releases/` directory. Open the extensions panel's `…` menu and choose **Install from VSIX...**. Reopen a `.frog` file; the language mode should be **Frog**.
+Install `frog-language-2.0.1.vsix` from the release downloads or your local `releases/` directory. Open the extensions panel's `…` menu and choose **Install from VSIX...**. Reopen a `.frog` file; the language mode should be **Frog**.
 
 The extension includes syntax highlighting, bracket completion, comment shortcuts, indentation, file icons, and the **Frog Green** color theme.
 

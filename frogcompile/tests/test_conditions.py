@@ -9,7 +9,7 @@ class ConditionTests(unittest.TestCase):
     def output(self, body, methods=''):
         stream = io.StringIO()
         with contextlib.redirect_stdout(stream):
-            run_source('classobj Main { deffunc main() {' + body + '} ' + methods + '}')
+            run_source('File demo { deffunc main() {' + body + '} ' + methods + '}')
         return stream.getvalue()
 
     def test_fibonacci_with_comma_conditions(self):

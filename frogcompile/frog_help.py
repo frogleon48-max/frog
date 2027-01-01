@@ -1,6 +1,6 @@
 """User-facing documentation for Frog's built-in help system."""
 
-VERSION = '2.0.0'
+VERSION = '2.0.1'
 
 OVERVIEW = '''Frog help
 

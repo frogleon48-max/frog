@@ -9,7 +9,7 @@ class HelpTests(unittest.TestCase):
     def output(self, body, definitions=''):
         stream = io.StringIO()
         with contextlib.redirect_stdout(stream):
-            run_source(definitions+'classobj Main { deffunc main() {'+body+'} }')
+            run_source(definitions+'File demo { deffunc main() {'+body+'} }')
         return stream.getvalue()
 
     def test_overview_topics_unknown_and_return_value(self):

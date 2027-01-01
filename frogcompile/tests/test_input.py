@@ -8,7 +8,7 @@ from frog import FrogError, run_source
 
 class InputTests(unittest.TestCase):
     def output(self, body, lines):
-        source='classobj Main {\n deffunc main() {\n'+body+'\n }\n}'
+        source='File demo {\n deffunc main() {\n'+body+'\n }\n}'
         stream=io.StringIO()
         with patch('sys.stdin',io.StringIO(lines)),contextlib.redirect_stdout(stream):
             run_source(source)
